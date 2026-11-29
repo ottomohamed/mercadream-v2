@@ -184,6 +184,21 @@ footer{border-top:1px solid var(--line)}
   .section{padding:64px 0}
   .links{display:none}
 }
+
+/* BIG AI VIDEO DOOR */
+.vdoor{max-width:1200px;margin:0 auto;padding:28px 24px 8px}
+.vdoor a.big{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:var(--gold,#E8B92F);color:#0a0a0a;border-radius:20px;padding:34px 38px;text-decoration:none;box-shadow:0 0 0 1px #f6d365 inset}
+.vdoor a.big:hover{background:#F6D365}
+.vdoor .bt{font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(30px,5.4vw,64px);line-height:1;letter-spacing:.01em}
+.vdoor .bs{display:block;font-size:clamp(15px,1.6vw,19px);font-weight:600;margin-top:12px;max-width:52ch}
+.vdoor .play{flex:none;width:96px;height:96px;border-radius:50%;background:#0a0a0a;display:flex;align-items:center;justify-content:center}
+.vdoor .play::after{content:"";border-left:30px solid #E8B92F;border-top:19px solid transparent;border-bottom:19px solid transparent;margin-left:8px}
+.vdoor .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.vdoor .two a{display:flex;flex-direction:column;justify-content:center;min-height:76px;border:2px solid #E8B92F;border-radius:14px;padding:12px 18px;color:#fff;text-decoration:none}
+.vdoor .two a:hover{background:#17130a}
+.vdoor .two b{font-family:Orbitron,sans-serif;font-size:clamp(17px,2vw,22px);color:#E8B92F}
+.vdoor .two span{font-size:14px;color:#c4c4c4}
+@media (max-width:600px){ .vdoor a.big{padding:26px 22px} .vdoor .play{width:64px;height:64px} .vdoor .play::after{border-left-width:20px;border-top-width:13px;border-bottom-width:13px} .vdoor .two{grid-template-columns:1fr} }
 </style>
 
 <!-- Firebase: login + real balance -->
@@ -221,6 +236,16 @@ footer{border-top:1px solid var(--line)}
 </header>
 
 <main>
+<section class="vdoor" aria-label="Make an AI video">
+  <a class="big" href="video.html">
+    <span><span class="bt">Make an AI video</span><span class="bs">Type an idea, add a photo, or upload your video and put a person into it. Your first shot from 2 GNS.</span></span>
+    <span class="play" aria-hidden="true"></span>
+  </a>
+  <div class="two">
+    <a href="video.html?f=short"><b>Short</b><span>Vertical, for TikTok, Reels and Shorts</span></a>
+    <a href="video.html?f=long"><b>Long video</b><span>Wide, for YouTube</span></a>
+  </div>
+</section>
 <!-- STAGE BANNER: singer + blue neon (billboard) -->
 <section class="stage" aria-label="On stage">
   <img class="stage-img" src="media/singer.jpg" alt="Singer holding a gold microphone under blue neon light" fetchpriority="high" onerror="this.closest('section').classList.add('hidden')"/>

@@ -88,6 +88,29 @@ textarea:focus{border-color:var(--gold);outline:none}
 .price b{font-family:Orbitron,sans-serif;font-size:40px;color:var(--gold);line-height:1;white-space:nowrap}
 .price span{font-size:14px;color:var(--muted);text-align:right}
 #go{min-height:52px;font-size:16px;width:100%}
+.fmt{max-width:1600px;margin:0 auto;padding:22px 24px 0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fmt button{display:flex;align-items:center;gap:18px;text-align:left;background:var(--card);border:2px solid var(--line2);border-radius:16px;padding:20px 22px;cursor:pointer;color:var(--text);font-family:Inter,sans-serif;min-height:112px}
+.fmt button:hover{border-color:#5a4a14}
+.fmt button[aria-pressed="true"]{border-color:var(--gold);background:#17130a}
+.fmt .ico{flex:none;border:2px solid currentColor;border-radius:6px;color:var(--muted)}
+.fmt button[aria-pressed="true"] .ico{color:var(--gold)}
+.fmt .ico.v{width:30px;height:52px}.fmt .ico.h{width:64px;height:36px}
+.fmt b{display:block;font-family:Orbitron,sans-serif;font-size:clamp(20px,2.4vw,28px);color:var(--white);line-height:1.1}
+.fmt span.t{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+@media (max-width:640px){ .fmt{grid-template-columns:1fr} .fmt button{min-height:88px} }
+.att{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){ .att{grid-template-columns:1fr} }
+.slot{position:relative;border:1px dashed #444;border-radius:12px;background:#0a0a0a;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;text-align:center;cursor:pointer;overflow:hidden}
+.slot:hover{border-color:var(--gold)}
+.slot.has{border:1px solid var(--gold);cursor:default}
+.slot b{font-size:15px;color:var(--white)}
+.slot span{font-size:13px;color:var(--muted)}
+.slot .plus{font-size:28px;color:var(--gold);line-height:1}
+.slot img,.slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot .x{position:absolute;top:8px;right:8px;z-index:2;background:rgba(0,0,0,.75);border:1px solid #555;color:#fff;border-radius:6px;min-height:32px;padding:0 10px;font-size:13px;cursor:pointer;font-family:Inter,sans-serif}
+.slot .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:13px;padding:18px 10px 8px;text-align:left}
+.mode{border-left:3px solid var(--gold);background:#15120a;border-radius:0 8px 8px 0;padding:10px 14px;font-size:14px;color:var(--soft)}
+.mode b{color:var(--white)}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
 .shot{border:1px solid var(--line2);border-radius:10px;background:#0d0d0d;overflow:hidden;display:flex;flex-direction:column}
 .shot video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}
@@ -130,10 +153,15 @@ footer{border-top:1px solid var(--line);margin-top:40px}
 <section class="hero" aria-labelledby="hero-h">
   <div>
     <h1 id="hero-h">Your music video, one shot at a time.</h1>
-    <p>Describe a shot or pick a line of your song. Add your face if you want to be the star. Watch each 5-second clip before you make the next, so you only pay for the shots you keep making.</p>
+    <p>Describe a shot or pick a line of your song. Add a photo of a person or a place, or upload your own video and put someone into it. Watch each clip before you make the next.</p>
   </div>
   <div class="from"><span>A 5-second AI shot from</span><b>2 GNS</b><span>about $0.20</span></div>
 </section>
+
+<div class="fmt" id="fmt" role="group" aria-label="What are you making?">
+  <button type="button" data-v="9:16" aria-pressed="false"><span class="ico v" aria-hidden="true"></span><span><b>Short</b><span class="t">Vertical 9:16 for TikTok, Reels and YouTube Shorts</span></span></button>
+  <button type="button" data-v="16:9" aria-pressed="true"><span class="ico h" aria-hidden="true"></span><span><b>Long video</b><span class="t">Wide 16:9 for YouTube. Make it shot by shot, then join the shots in Montage</span></span></button>
+</div>
 
 <main class="studio">
   <div class="col">
@@ -159,19 +187,21 @@ footer{border-top:1px solid var(--line);margin-top:40px}
       </div>
     </section>
 
-    <!-- 2 FACE -->
+    <!-- 2 ATTACH -->
     <section class="panel" aria-labelledby="h2s">
-      <div class="panel-h"><span class="n">2</span><h2 id="h2s">Your face</h2><span class="opt">optional</span></div>
-      <div class="face">
-        <div class="face-pic" id="face-pic">No photo</div>
-        <div class="row" style="flex-direction:column;align-items:flex-start;gap:8px">
-          <label class="btn btn-ghost btn-sm" for="face-file">Add a photo of your face</label>
-          <input id="face-file" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
-          <button class="btn btn-ghost btn-sm hidden" id="face-del" type="button">Remove photo</button>
+      <div class="panel-h"><span class="n">2</span><h2 id="h2s">Add a photo or a video</h2><span class="opt">optional</span></div>
+      <div class="att">
+        <div class="slot" id="slot-person" role="button" tabindex="0" aria-label="Add a photo of a person">
+          <span class="plus" aria-hidden="true">+</span><b>A person</b><span>Photo of you or someone who agreed. They become the star of the shot.</span>
+        </div>
+        <div class="slot" id="slot-place" role="button" tabindex="0" aria-label="Add a photo of a place, or a video">
+          <span class="plus" aria-hidden="true">+</span><b>A place or a video</b><span>A photo to bring to life, or your own video to put the person into.</span>
         </div>
       </div>
-      <p class="hint">A clear, front-facing photo works best. With a photo the shot keeps your face and costs 6 GNS instead of 2.</p>
-      <label class="check hidden" id="consent-box"><input type="checkbox" id="consent"/><span>This is my photo, or I have the person's permission. It is not a child or a celebrity.</span></label>
+      <input id="f-person" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
+      <input id="f-place" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden/>
+      <p class="mode" id="mode"></p>
+      <label class="check hidden" id="consent-box"><input type="checkbox" id="consent"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
     </section>
   </div>
 
@@ -183,11 +213,7 @@ footer{border-top:1px solid var(--line);margin-top:40px}
         <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
         <div class="say" id="say"><b>YOUR SHOT</b>Describe it on the left, then press the button below.</div>
       </div>
-      <div class="row" style="justify-content:space-between">
-        <div class="chips" id="aspect" role="group" aria-label="Format">
-          <button class="chip" type="button" data-v="16:9" aria-pressed="true">16:9 YouTube</button>
-          <button class="chip" type="button" data-v="9:16" aria-pressed="false">9:16 TikTok, Shorts</button>
-        </div>
+      <div class="row" style="justify-content:flex-end">
         <div class="row hidden" id="out-actions">
           <a class="btn btn-ghost btn-sm" id="dl" target="_blank" rel="noopener" download>Download</a>
           <button class="btn btn-ghost btn-sm" id="tolib" type="button">Save to Library</button>
@@ -212,21 +238,42 @@ footer{border-top:1px solid var(--line);margin-top:40px}
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var user = null, credits = null, busy = false, face = null, current = null;
+  var MAXV = 30;
+  var user = null, credits = null, busy = false, current = null;
+  var person = null;            // data URL, resized
+  var placeImg = null;          // Image element of the place photo (cropped when sent)
+  var vid = null;               // { file, seconds, url (once uploaded), obj }
 
   function setMsg(el, t, k) { el.textContent = t || ''; el.className = 'msg' + (k ? ' ' + k : ''); }
-  function aspect() { var b = $('aspect').querySelector('[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : '16:9'; }
-  function cost() { return face ? 6 : 2; }
+  function aspect() { var b = $('fmt').querySelector('[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : '16:9'; }
+  function mode() { return vid ? (person ? 'swap' : 'needperson') : person ? (placeImg ? 'personplace' : 'person') : placeImg ? 'place' : 'text'; }
+  function cost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : (m === 'person' || m === 'personplace') ? 6 : 2; }
 
+  var MODES = {
+    text:        ['A 5-second shot made from your words.', '5-second shot'],
+    place:       ['Your photo comes to life as a 5-second shot. It is cropped to the format you chose.', '5-second shot from your photo'],
+    person:      ['A 5-second shot that keeps the face of the person in your photo.', '5-second shot with your person'],
+    personplace: ['A 5-second shot of your person in the place from your photo.', '5-second shot, your person in your place'],
+    swap:        ['Your person replaces the person in your video. Movement, place and light stay the same. 1 GNS per second.', 'person put into your video'],
+    needperson:  ['Now add the person you want to put into this video.', 'person put into your video']
+  };
   function refresh() {
-    var c = cost();
+    var m = mode(), c = cost();
+    $('mode').innerHTML = '<b></b> <span></span>';
+    $('mode').querySelector('b').textContent = { text: 'Text to video.', place: 'Photo to video.', person: 'Starring your person.', personplace: 'Your person, your place.', swap: 'Put a person into your video.', needperson: 'One more step.' }[m];
+    $('mode').querySelector('span').textContent = MODES[m][0];
     $('cost').textContent = c + ' GNS';
-    $('cost-note').innerHTML = (face ? '5-second shot with your face' : '5-second shot, fast engine') + '<br/>Not charged if the engine fails';
-    $('consent-box').classList.toggle('hidden', !face);
+    $('cost-note').innerHTML = '';
+    $('cost-note').appendChild(document.createTextNode(m === 'swap' || m === 'needperson' ? Math.ceil(vid.seconds) + ' s video, ' + MODES[m][1] : MODES[m][1]));
+    $('cost-note').appendChild(document.createElement('br'));
+    $('cost-note').appendChild(document.createTextNode('Not charged if the engine fails'));
+    $('consent-box').classList.toggle('hidden', !(person || vid));
+    $('prompt').placeholder = m === 'swap' || m === 'needperson' ? 'Optional. e.g. Keep the outfit from the photo, natural expression.' : 'e.g. A young woman walks through a white Andalusian alley at sunset, orange light on the walls, slow camera dolly behind her';
     var go = $('go');
     if (busy) { go.disabled = true; return; }
-    if (!user) { go.disabled = false; go.textContent = 'Log in to make this shot'; return; }
     go.disabled = false;
+    if (!user) { go.textContent = 'Log in to make this shot'; return; }
+    if (m === 'needperson') { go.textContent = 'Add the person first'; return; }
     go.textContent = (credits !== null && credits < c) ? 'Buy credits (' + c + ' GNS needed)' : 'Make this shot for ' + c + ' GNS';
   }
 
@@ -236,9 +283,22 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     if (r.status === 401) { location.href = 'login.html'; throw new Error('Please log in.'); }
     if (r.status === 429) throw new Error('Daily limit reached. Try again tomorrow.');
     if (r.status === 402) { var e = new Error('Not enough credits.'); e.code = 402; throw e; }
+    if (r.status === 413) throw new Error('Your photos are too large together. Try smaller photos.');
     if (!r.ok) throw new Error((d.error || 'Something went wrong. Try again.') + (d.refunded ? ' Your ' + d.refunded + ' GNS were returned.' : ''));
     return d;
   }
+
+  /* format: Short or Long */
+  (function () {
+    var f = new URLSearchParams(location.search).get('f');
+    if (f === 'short') setFmt('9:16');
+  })();
+  function setFmt(v) {
+    $('fmt').querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === v)); });
+    $('gate').classList.toggle('v916', v === '9:16');
+    if (placeImg) showPlace();
+  }
+  $('fmt').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b && !busy) setFmt(b.getAttribute('data-v')); });
 
   /* lines from the last song made in the Song studio */
   try {
@@ -264,42 +324,96 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     var btn = this; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Writing';
     setMsg($('w-msg'), 'About 5 seconds.');
     try {
-      var d = await api('/api/scenewrite', { idea: idea, face: !!face });
+      var d = await api('/api/scenewrite', { idea: idea, face: !!person, place: !!placeImg });
       $('prompt').value = d.prompt; $('prompt').dataset.title = d.title || '';
       setMsg($('w-msg'), 'Done. Read it, change anything you like, then make the shot.', 'ok');
     } catch (e) { setMsg($('w-msg'), e.message, 'err'); }
     btn.disabled = false; btn.innerHTML = '&#10022; Let the AI director write it (free)';
   });
 
-  /* face photo: resized in the browser before it is sent */
-  $('face-file').addEventListener('change', function () {
-    var f = this.files && this.files[0]; this.value = '';
-    if (!f) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setMsg($('g-msg'), 'Use a JPG, PNG or WebP photo.', 'err'); return; }
-    var img = new Image(), url = URL.createObjectURL(f);
-    img.onload = function () {
-      var max = 1024, s = Math.min(1, max / Math.max(img.width, img.height));
-      if (img.width < 128 || img.height < 128) { setMsg($('g-msg'), 'This photo is too small. Use one at least 300 pixels wide.', 'err'); URL.revokeObjectURL(url); return; }
-      var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      face = c.toDataURL('image/jpeg', 0.88); URL.revokeObjectURL(url);
-      $('face-pic').style.backgroundImage = 'url(' + face + ')'; $('face-pic').textContent = ''; $('face-pic').classList.add('has');
-      $('face-del').classList.remove('hidden'); $('consent').checked = false;
-      setMsg($('g-msg'), ''); refresh();
-    };
-    img.onerror = function () { setMsg($('g-msg'), 'This photo could not be read. Try another one.', 'err'); };
-    img.src = url;
+  /* attachments */
+  function loadImage(f) {
+    return new Promise(function (ok, no) {
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return no(new Error('Use a JPG, PNG or WebP photo.'));
+      var img = new Image(), u = URL.createObjectURL(f);
+      img.onload = function () { if (img.width < 200 || img.height < 200) return no(new Error('This photo is too small. Use one at least 300 pixels wide.')); ok(img); };
+      img.onerror = function () { no(new Error('This photo could not be read. Try another one.')); };
+      img.src = u;
+    });
+  }
+  function draw(img, w, h, crop) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (crop) { var r = w / h; if (sw / sh > r) { sw = sh * r; sx = (img.width - sw) / 2; } else { sh = sw / r; sy = (img.height - sh) / 2; } }
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+  function personData(img) { var s = Math.min(1, 1024 / Math.max(img.width, img.height)); return draw(img, Math.round(img.width * s), Math.round(img.height * s), false); }
+  function placeData() { return aspect() === '9:16' ? draw(placeImg, 720, 1280, true) : draw(placeImg, 1280, 720, true); }
+
+  function fillSlot(slot, media, caption, onRemove) {
+    slot.classList.add('has'); slot.innerHTML = ''; slot.appendChild(media);
+    var cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = caption; slot.appendChild(cap);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'Remove';
+    x.addEventListener('click', function (ev) { ev.stopPropagation(); if (!busy) onRemove(); }); slot.appendChild(x);
+  }
+  var EMPTY = { person: $('slot-person').innerHTML, place: $('slot-place').innerHTML };
+  function clearSlot(id) { var s = $('slot-' + id); s.classList.remove('has'); s.innerHTML = EMPTY[id]; }
+  function showPlace() { var i = new Image(); i.src = placeData(); i.alt = ''; fillSlot($('slot-place'), i, 'Place photo, cropped to ' + aspect(), function () { placeImg = null; clearSlot('place'); refresh(); }); }
+
+  ['person', 'place'].forEach(function (id) {
+    var s = $('slot-' + id);
+    s.addEventListener('click', function () { if (!s.classList.contains('has') && !busy) $('f-' + id).click(); });
+    s.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !s.classList.contains('has')) { e.preventDefault(); $('f-' + id).click(); } });
   });
-  $('face-del').addEventListener('click', function () {
-    face = null; $('face-pic').style.backgroundImage = ''; $('face-pic').textContent = 'No photo'; $('face-pic').classList.remove('has');
-    this.classList.add('hidden'); refresh();
+  $('f-person').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    try {
+      var img = await loadImage(f); person = personData(img);
+      var i = new Image(); i.src = person; i.alt = '';
+      fillSlot($('slot-person'), i, 'Person', function () { person = null; clearSlot('person'); refresh(); });
+      $('consent').checked = false; setMsg($('g-msg'), ''); refresh();
+    } catch (e) { setMsg($('g-msg'), e.message, 'err'); }
+  });
+  $('f-place').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    setMsg($('g-msg'), '');
+    if (/^video\//.test(f.type)) {
+      if (f.size > 200 * 1024 * 1024) { setMsg($('g-msg'), 'Your video must be under 200 MB.', 'err'); return; }
+      var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata';
+      var u = URL.createObjectURL(f);
+      v.onloadedmetadata = function () {
+        var sec = v.duration;
+        if (!isFinite(sec) || sec <= 0) { setMsg($('g-msg'), 'This video could not be read. Try an MP4 file.', 'err'); return; }
+        if (sec > MAXV + 0.4) { setMsg($('g-msg'), 'Your video is ' + Math.round(sec) + ' seconds. Use a video of ' + MAXV + ' seconds or less.', 'err'); return; }
+        placeImg = null; vid = { file: f, seconds: sec, url: null };
+        v.currentTime = Math.min(1, sec / 2); v.loop = true;
+        fillSlot($('slot-place'), v, 'Your video, ' + Math.ceil(sec) + ' s', function () { vid = null; clearSlot('place'); refresh(); });
+        v.play().catch(function () {});
+        $('consent').checked = false; refresh();
+      };
+      v.onerror = function () { setMsg($('g-msg'), 'This video could not be read. Try an MP4 file.', 'err'); };
+      v.src = u; return;
+    }
+    try { placeImg = await loadImage(f); vid = null; showPlace(); refresh(); }
+    catch (e) { setMsg($('g-msg'), e.message, 'err'); }
   });
 
-  $('aspect').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-v]'); if (!b || busy) return;
-    this.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-    $('gate').classList.toggle('v916', aspect() === '9:16');
-  });
+  /* the user's video goes straight from the browser to storage */
+  async function putVideoOnline() {
+    if (vid.url) return vid.url;
+    var d = await api('/api/upload', { name: vid.file.name || 'video.mp4', size: vid.file.size });
+    var put = await fetch(d.url, { method: 'PUT', body: vid.file });
+    if (!put.ok) throw new Error('Your video could not be uploaded. Check your connection and try again.');
+    var t0 = Date.now();
+    while (Date.now() - t0 < 5 * 60 * 1000) {
+      await new Promise(function (r) { setTimeout(r, 2500); });
+      var s = await (await fetch('/api/upload?id=' + encodeURIComponent(d.id))).json().catch(function () { return {}; });
+      if (s.status === 'ready' && s.url) { vid.url = s.url; return s.url; }
+      if (s.status === 'failed') throw new Error('Your video could not be read. Try an MP4 file.');
+    }
+    throw new Error('Your video upload is taking too long. Try again.');
+  }
 
   /* make the shot */
   function gateSay(title, text, isBusy) {
@@ -310,7 +424,7 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     $('out-actions').classList.add('hidden');
   }
   function gateShow(shot) {
-    var g = $('gate'); g.classList.remove('busy'); g.classList.toggle('v916', shot.aspect === '9:16');
+    var g = $('gate'); g.classList.remove('busy'); if (shot.aspect !== 'video') g.classList.toggle('v916', shot.aspect === '9:16');
     $('say').classList.add('hidden');
     var v = g.querySelector('video'); if (!v) { v = document.createElement('video'); v.controls = true; v.loop = true; v.playsInline = true; g.appendChild(v); }
     v.src = shot.url; v.muted = true; v.play().catch(function () {});
@@ -319,24 +433,30 @@ footer{border-top:1px solid var(--line);margin-top:40px}
 
   $('go').addEventListener('click', async function () {
     if (!user) { location.href = 'login.html'; return; }
-    var c = cost();
+    var m = mode(), c = cost();
+    if (m === 'needperson') { setMsg($('g-msg'), 'Add a photo of the person to put into your video.', 'err'); $('slot-person').focus(); return; }
     if (credits !== null && credits < c) { location.href = 'pricing.html'; return; }
     var prompt = $('prompt').value.trim();
-    if (prompt.length < 8) {
-      if ($('idea').value.trim()) { setMsg($('g-msg'), 'Press "Let the AI director write it", or write the shot description yourself.', 'err'); }
+    if (m !== 'swap' && prompt.length < 8) {
+      if ($('idea').value.trim()) setMsg($('g-msg'), 'Press "Let the AI director write it", or write the shot description yourself.', 'err');
       else setMsg($('g-msg'), 'Describe your shot first.', 'err');
       $('prompt').focus(); return;
     }
-    if (face && !$('consent').checked) { setMsg($('g-msg'), 'Please tick the box to confirm you may use this photo.', 'err'); $('consent').focus(); return; }
-    busy = true; refresh(); $('go').innerHTML = '<span class="spin"></span> Sending';
-    setMsg($('g-msg'), '');
+    if ((person || vid) && !$('consent').checked) { setMsg($('g-msg'), 'Please tick the box to confirm you may use this photo.', 'err'); $('consent').focus(); return; }
+    busy = true; refresh(); setMsg($('g-msg'), '');
     var body = { prompt: prompt, aspect: aspect() };
-    if (face) { body.face = face; body.consent = true; }
     try {
+      if (person) { body.face = person; body.consent = true; }
+      if (vid) {
+        $('go').innerHTML = '<span class="spin"></span> Uploading your video';
+        body.video = await putVideoOnline(); body.seconds = Math.ceil(vid.seconds); body.consent = true;
+      } else if (placeImg) body.place = placeData();
+      $('go').innerHTML = '<span class="spin"></span> Sending';
       var d = await api('/api/scene', body);
-      var job = { taskId: d.taskId, title: $('prompt').dataset.title || prompt.slice(0, 40), prompt: prompt, aspect: aspect(), face: !!face, at: Date.now() };
+      var title = $('prompt').dataset.title || (m === 'swap' ? 'Person in my video' : prompt.slice(0, 40));
+      var job = { taskId: d.taskId, title: title, prompt: prompt, aspect: m === 'swap' ? 'video' : aspect(), at: Date.now() };
       localStorage.setItem('md_pending_scene', JSON.stringify(job));
-      track(job);
+      track(job, m === 'swap' ? 'Your person is being put into your video. This can take 3 to 10 minutes. You can stay on this page.' : null);
     } catch (e) {
       busy = false; refresh();
       if (e.code === 402) { setMsg($('g-msg'), 'Not enough credits. ', 'err'); var a = document.createElement('a'); a.href = 'pricing.html'; a.textContent = 'Buy credits'; $('g-msg').appendChild(a); }
@@ -344,9 +464,9 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     }
   });
 
-  function track(job) {
+  function track(job, note) {
     busy = true; refresh(); $('go').innerHTML = '<span class="spin"></span> Making your shot';
-    gateSay('FILMING', 'Your shot is being made. It usually takes 1 to 3 minutes. You can stay on this page.', true);
+    gateSay('FILMING', note || 'Your shot is being made. It usually takes 1 to 3 minutes. You can stay on this page.', true);
     var tries = 0;
     (function poll() {
       tries++;
@@ -367,9 +487,9 @@ footer{border-top:1px solid var(--line);margin-top:40px}
           setMsg($('g-msg'), d.refunded ? 'The engine failed, so your ' + d.refunded + ' GNS were returned.' : 'The engine failed. Try different words, or contact us if credits were taken.', 'err');
           return;
         }
-        if (tries > 90) { busy = false; refresh(); setMsg($('g-msg'), 'This is taking longer than usual. Come back to this page in a few minutes: your shot will appear here.', 'err'); return; }
+        if (tries > 180) { busy = false; refresh(); setMsg($('g-msg'), 'This is taking longer than usual. Come back to this page in a few minutes: your shot will appear here.', 'err'); return; }
         setTimeout(poll, 4000);
-      }).catch(function () { if (tries > 90) { busy = false; refresh(); return; } setTimeout(poll, 6000); });
+      }).catch(function () { if (tries > 180) { busy = false; refresh(); return; } setTimeout(poll, 6000); });
     })();
   }
 
@@ -426,7 +546,7 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     } catch (e) { localStorage.removeItem('md_pending_scene'); }
   });
 
-  renderShots(); refresh();
+  setFmt(aspect()); renderShots(); refresh();
 })();
 </script>
 </body>
