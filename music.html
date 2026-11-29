@@ -162,6 +162,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .myrow .t b{display:block;color:var(--white);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .myrow .t span{font-size:13px;color:var(--muted)}
 .myrow audio{flex:1 1 260px;min-width:0;height:40px}
+.myrow .del{background:none;border:1px solid #3a3a3a;color:var(--soft);border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:Inter,sans-serif;min-height:34px}
+.myrow .del:hover{border-color:#e06c5a;color:#e06c5a}
 
 footer{border-top:1px solid var(--line);margin-top:48px}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:center;padding:32px 24px;max-width:1200px;margin:0 auto;font-size:14px;color:var(--muted)}
@@ -800,13 +802,23 @@ footer{border-top:1px solid var(--line);margin-top:48px}
     box.innerHTML = '';
     l.forEach(function (s) {
       var row = document.createElement('div'); row.className = 'myrow';
-      row.innerHTML = '<div class="t"><b></b><span></span></div><audio controls preload="none"></audio><a target="_blank" rel="noopener" download>Download</a>';
+      row.innerHTML = '<div class="t"><b></b><span></span></div><audio controls preload="none"></audio><a target="_blank" rel="noopener" download>Download</a><button class="del" type="button">Delete</button>';
       row.querySelector('b').textContent = s.title;
       row.querySelector('span').textContent = new Date(s.at).toLocaleString();
       row.querySelector('audio').src = s.url;
       row.querySelector('a').href = s.url;
+      row.querySelector('.del').onclick = function () {
+        if (!confirm('Delete "' + s.title + '" from your list? Download it first if you want to keep it.')) return;
+        removeSong(s.url);
+      };
       box.appendChild(row);
     });
+  }
+  function removeSong(url) {
+    localStorage.setItem('md_songs', JSON.stringify(mine().filter(function (s) { return s.url !== url; })));
+    var shown = document.querySelector('#tracks audio');
+    if (shown && shown.src === url) { $('tracks').innerHTML = ''; $('results').classList.add('hidden'); }
+    renderMine();
   }
 
   /* ── ownership record: lock title → lock lyrics → produce ── */
