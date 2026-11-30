@@ -27,6 +27,17 @@ const WAVESPEED_BASE   = 'https://api.wavespeed.ai/api/v3';
 // ── PRICES (GNS). 1 GNS = $0.10 (checkout: credits * 10 cents) ──
 // Check each one against the WaveSpeed price so you never sell below cost.
 const SCENE_MAX_VIDEO_S = 30;
+// AI video studio tools (1 GNS = $0.10). Provider prices: face swap $0.01/s per face, Wan Animate 480p $0.04/s, InfiniteTalk Fast $0.015/s
+const VTOOL_MAX_S = { faceswap: 60, motion: 30, lipsync: 180 };
+function vtoolCost(b) {
+  const tool = String(b.tool || '');
+  const max = VTOOL_MAX_S[tool] || 0;
+  const s = Math.min(max, Math.max(0, Math.ceil(Number(b.seconds) || 0)));
+  if (tool === 'faceswap') return Math.max(3, Math.ceil(s / 3)) * Math.min(3, Math.max(1, Array.isArray(b.faces) ? b.faces.length : 1));
+  if (tool === 'motion') return Math.max(5, s);
+  if (tool === 'lipsync') return Math.max(3, Math.ceil(s / 2));
+  return 0;
+}
 const COSTS = {
   wavespeed: 15, video: 15, animate: 15, convert: 15, i2v: 15,
   audioforge: 5, music: 5,
@@ -37,6 +48,7 @@ const COSTS = {
   avatar: 20, avatarmulti: 30,
   tripo3d: 20,
   motion: 15,
+  vtool: 3,       // AI video studio tools, priced by vtoolCost()
   scene: 2,       // one AI video shot, 5 s; 6 GNS with a person photo; 1 GNS per second to put a person into the user's video
 };
 function priceFor(service, body) {
@@ -64,6 +76,7 @@ function priceFor(service, body) {
   if (service === 'avatar') {
     cost = Math.max(cost, Math.ceil(parseInt(body.duration) || 10) * 2);
   }
+  if (service === 'vtool') cost = Math.max(1, vtoolCost(body));
   if (service === 'scene') {
     // text or place photo: Wan 2.2 480p ($0.05 per 5 s); person photo: Vidu reference ($0.20-0.40);
     // person into the user's video: Wan 2.2 Animate replace 480p ($0.04 per s, 3 s minimum) -> 1 GNS per s, 5 GNS minimum
@@ -1509,6 +1522,117 @@ async function handle_scene(req, res) {
   } catch (e) { return res.status(500).json({ error: e.message }); }
 }
 
+// ---- AI video studio tools: faceswap (1-3 faces, chained), motion, lipsync ----
+async function wsSubmit(model, payload) {
+  const r = await fetch('https://api.wavespeed.ai/api/v3/' + model, { method: 'POST', headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  return { id: d?.data?.id || null, message: d?.message, code: d?.code || r.status };
+}
+async function wsResult(id) {
+  const r = await fetch('https://api.wavespeed.ai/api/v3/predictions/' + encodeURIComponent(id) + '/result', { headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY } });
+  const d = await r.json().catch(() => ({}));
+  const st = d?.data?.status, o = d?.data?.outputs;
+  return { status: st === 'completed' ? 'completed' : ['failed', 'cancelled', 'timeout', 'deleted'].includes(st) ? 'failed' : 'generating', url: Array.isArray(o) ? o[0] : (o || null) };
+}
+const httpsUrl = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; } };
+
+async function handle_vtool(req, res) {
+  if (!WAVESPEED_KEY) return res.status(400).json({ error: 'The video studio is not configured yet.' });
+  if (req.method === 'GET') {
+    const id = String((req.query && req.query.id) || '');
+    if (!/^[A-Za-z0-9_-]{6,80}$/.test(id)) return res.status(400).json({ error: 'id required.' });
+    try {
+      const ref = db().collection('vchains').doc(id);
+      const snap = await ref.get();
+      const chain = snap.exists ? snap.data() : null;
+      const current = chain ? chain.current : id;
+      const steps = chain ? chain.faces.length : 1;
+      const step = chain ? chain.step + 1 : 1;
+      const r = await wsResult(current);
+      if (r.status === 'failed') {
+        if (chain && chain.step > 0 && chain.lastUrl) // earlier faces were done and paid: give the partial result
+          return res.json({ status: 'completed', videoUrl: chain.lastUrl, step: chain.step, steps, note: 'Only ' + chain.step + ' of ' + steps + ' faces could be changed.' });
+        let settled = null;
+        try { settled = await settleFailedJob(id); } catch (e) { console.error('vtool settle', e.message); }
+        return res.json(Object.assign({ status: 'failed', step, steps }, settled && settled.refunded ? { refunded: settled.refunded, balance: settled.balance } : {}));
+      }
+      if (r.status !== 'completed' || !r.url) return res.json({ status: 'generating', step, steps });
+      if (chain && chain.step + 1 < steps) {
+        // only one poller may start the next face (otherwise we would pay twice)
+        let claimed = false;
+        await db().runTransaction(async (tx) => {
+          const c = await tx.get(ref);
+          if (!c.exists || c.data().step !== chain.step || c.data().claim === chain.step) return;
+          tx.update(ref, { claim: chain.step }); claimed = true;
+        });
+        if (!claimed) return res.json({ status: 'generating', step: step + 1, steps });
+        const next = chain.faces[chain.step + 1];
+        const s = await wsSubmit('wavespeed-ai/video-face-swap', { video: r.url, face_image: next.url, target_index: next.index, target_gender: 'all' });
+        if (!s.id) return res.json({ status: 'completed', videoUrl: r.url, step, steps, note: 'Only ' + step + ' of ' + steps + ' faces could be changed.' });
+        await ref.update({ step: chain.step + 1, current: s.id, lastUrl: r.url });
+        return res.json({ status: 'generating', step: step + 1, steps });
+      }
+      return res.json({ status: 'completed', videoUrl: r.url, step: steps, steps });
+    } catch (e) { return res.status(500).json({ error: e.message }); }
+  }
+
+  const b = req.body || {};
+  const tool = String(b.tool || '');
+  if (!VTOOL_MAX_S[tool]) return res.status(400).json({ error: 'Pick a tool first.' });
+  if (b.consent !== true) return res.status(400).json({ error: 'Please confirm that you may use these photos and videos.' });
+  const max = VTOOL_MAX_S[tool];
+  const claimed = Math.ceil(Number(b.seconds) || 0);
+  // the real length decides the price: refuse if it is longer than what was paid for
+  async function checkLength(url, what) {
+    const real = await probeSeconds(url);
+    if (!real) throw Object.assign(new Error('We could not read the length of your ' + what + '. Try an MP4 video or an MP3 audio file.'), { status: 400 });
+    if (real > max + 0.5) throw Object.assign(new Error('Your ' + what + ' must be ' + max + ' seconds or shorter. Trim it and try again.'), { status: 400 });
+    if (Math.ceil(real - 0.3) > Math.max(claimed, 1)) throw Object.assign(new Error('Your ' + what + ' is longer than expected. Pick it again.'), { status: 400 });
+  }
+  try {
+    if (tool === 'faceswap') {
+      const video = httpsUrl(b.video);
+      const faces = Array.isArray(b.faces) ? b.faces.slice(0, 3) : [];
+      if (!video) return res.status(400).json({ error: 'Upload your video again.' });
+      if (!faces.length) return res.status(400).json({ error: 'Add at least one face photo.' });
+      const idx = faces.map(f => Number(f.index));
+      if (idx.some(n => ![0, 1, 2].includes(n)) || new Set(idx).size !== idx.length) return res.status(400).json({ error: 'Each photo must replace a different face.' });
+      await checkLength(video, 'video');
+      const ups = [];
+      for (let i = 0; i < faces.length; i++) ups.push({ url: await wsUploadDataUrl(faces[i].image, 'face' + i), index: idx[i] });
+      const s = await wsSubmit('wavespeed-ai/video-face-swap', { video, face_image: ups[0].url, target_index: ups[0].index, target_gender: 'all' });
+      if (!s.id) return res.status(502).json({ error: s.message || 'The video engine refused this video.', raw: { code: s.code } });
+      if (ups.length > 1) await db().collection('vchains').doc(s.id).set({ tool, faces: ups, step: 0, current: s.id, lastUrl: null, createdAt: nowIso() });
+      return res.json({ taskId: s.id, jobId: s.id });
+    }
+    if (tool === 'motion') {
+      const video = httpsUrl(b.video);
+      if (!video) return res.status(400).json({ error: 'Upload your video again.' });
+      if (!b.image) return res.status(400).json({ error: 'Add the photo of your character.' });
+      await checkLength(video, 'video');
+      const image = await wsUploadDataUrl(b.image, 'character');
+      const s = await wsSubmit('wavespeed-ai/wan-2.2/animate', { image, video, mode: 'animate', resolution: '480p', seed: -1 });
+      if (!s.id) return res.status(502).json({ error: s.message || 'The video engine refused this video.', raw: { code: s.code } });
+      return res.json({ taskId: s.id, jobId: s.id });
+    }
+    // lipsync: the audio length decides the length and the price
+    const audio = httpsUrl(b.audio);
+    if (!audio) return res.status(400).json({ error: 'Pick or upload your song again.' });
+    await checkLength(audio, 'song');
+    let model, payload;
+    if (b.video) {
+      const video = httpsUrl(b.video);
+      if (!video) return res.status(400).json({ error: 'Upload your video again.' });
+      model = 'wavespeed-ai/infinitetalk-fast/video-to-video'; payload = { video, audio, seed: -1 };
+    } else if (b.image) {
+      model = 'wavespeed-ai/infinitetalk-fast'; payload = { image: await wsUploadDataUrl(b.image, 'singer'), audio, seed: -1 };
+    } else return res.status(400).json({ error: 'Add a photo or a video of the singer.' });
+    const s = await wsSubmit(model, payload);
+    if (!s.id) return res.status(502).json({ error: s.message || 'The video engine refused this request.', raw: { code: s.code } });
+    return res.json({ taskId: s.id, jobId: s.id });
+  } catch (e) { return res.status(e.status || 500).json({ error: e.message }); }
+}
+
 async function handle_vscript(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only.' });
   if (!ANTHROPIC_KEY) return res.status(500).json({ error: 'ANTHROPIC_API_KEY not set.' });
@@ -1925,7 +2049,8 @@ module.exports = async function handler(req, res) {
     music:       paid('music', handle_music),
     tripo3d:     paid('tripo3d', handle_tripo3d),
     motion:      paid('motion', handle_motion),
-    scene:       paid('scene', handle_scene),           // poll with GET /api/video?id=
+    scene:       paid('scene', handle_scene),
+    vtool:       paid('vtool', handle_vtool),        // poll with GET /api/vtool?id=           // poll with GET /api/video?id=
     scenewrite:  limited('scenewrite', handle_scenewrite),
     // DISABLED (deepfake / adult-content risk): faceswap, imagefaceswap, videofaceswap, deaging, i2v
   };
