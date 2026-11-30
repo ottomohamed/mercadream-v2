@@ -3,31 +3,35 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>AI video | MercaDream Studio</title>
-<meta name="description" content="Make your music video one shot at a time. Describe a shot or paste a line of your song, add your face if you like, and see each 5-second AI clip before you make the next."/>
+<title>AI video studio | MercaDream Studio</title>
+<meta name="description" content="Make any video with AI. Create a shot from words or a photo, swap faces in a video, copy dance moves onto any character, make a photo sing your song, or turn text into a talking presenter."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root{
   --gold:#E8B92F; --gold-hi:#F6D365; --gold-dim:#4d3d0a; --gold-ink:#1c1606;
-  --bg:#080808; --card:#121212; --line:#1f1f1f; --line2:#2b2b2b;
-  --text:#ececec; --soft:#c4c4c4; --muted:#9a9a9a; --white:#ffffff; --red:#ff7a7a; --green:#5fd38a;
+  --bg:#000; --carbon:#0c0a05; --card:#100e08; --line:#1d1a10; --line2:#2c2614;
+  --text:#ece9df; --soft:#c9c4b5; --muted:#9d9787; --white:#fffdf6; --red:#ff7a7a; --green:#5fd38a; --rec:#ff4b3a;
+  --pad:clamp(16px,3.2vw,40px);
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
 a{color:var(--gold);text-decoration:none}
 a:hover{color:var(--gold-hi)}
 .hidden{display:none!important}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;font-weight:600;font-size:15px;cursor:pointer;border:1px solid transparent;font-family:Inter,sans-serif;background:none;color:var(--text);text-decoration:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-gold{background:var(--gold);color:#0a0a0a}
 .btn-gold:hover:not(:disabled){background:var(--gold-hi);color:#0a0a0a}
-.btn-ghost{border-color:#3a3a3a}
+.btn-ghost{border-color:#3d3520}
 .btn-ghost:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
 .btn-sm{min-height:34px;padding:0 12px;font-size:13px}
 
-header{position:sticky;top:0;z-index:50;background:rgba(8,8,8,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+/* header (same nav as the rest of the site) */
+header{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 nav.main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;max-width:1600px;margin:0 auto}
 .logo{display:flex;align-items:baseline;gap:10px;font-family:Orbitron,sans-serif;font-weight:700;font-size:21px;letter-spacing:.08em;color:var(--gold)}
 .logo small{font-size:12px;font-weight:600;letter-spacing:.3em}
@@ -36,51 +40,170 @@ nav.main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-be
 .linkbtn{background:none;border:0;color:var(--text);font-size:15px;padding:12px 12px;cursor:pointer;font-family:Inter,sans-serif}
 .linkbtn:hover,.linkbtn[aria-current]{color:var(--gold)}
 
-.hero{max-width:1600px;margin:0 auto;padding:34px 24px 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
-.hero h1{margin:0;font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(30px,4.2vw,54px);line-height:1.05;color:var(--white);max-width:18ch}
-.hero p{margin:12px 0 0;font-size:17px;color:var(--soft);max-width:60ch}
-.from{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:var(--muted);font-size:14px}
-.from b{font-family:Orbitron,sans-serif;font-size:28px;color:var(--gold)}
+/* ===== HERO: a camera viewfinder ===== */
+.vf{max-width:1600px;margin:0 auto;padding:clamp(14px,2.4vw,28px) var(--pad) 0}
+.vf-frame{position:relative;min-height:min(70vh,680px);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(64px,9vw,120px) clamp(22px,5vw,72px) clamp(28px,4vw,56px);
+  background:radial-gradient(90% 120% at 78% 30%,#1b1505 0%,#0a0802 45%,#000 75%);overflow:hidden;border-radius:4px}
+.vf-frame::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(33.333% - .5px),rgba(232,185,47,.09) calc(33.333% - .5px),rgba(232,185,47,.09) calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),rgba(232,185,47,.09) calc(66.666% - .5px),rgba(232,185,47,.09) calc(66.666% + .5px),transparent calc(66.666% + .5px)),
+             linear-gradient(0deg,transparent calc(33.333% - .5px),rgba(232,185,47,.07) calc(33.333% - .5px),rgba(232,185,47,.07) calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),rgba(232,185,47,.07) calc(66.666% - .5px),rgba(232,185,47,.07) calc(66.666% + .5px),transparent calc(66.666% + .5px))}
+.br{position:absolute;width:clamp(34px,5vw,64px);height:clamp(34px,5vw,64px);border:0 solid var(--gold);pointer-events:none}
+.br.tl{top:14px;left:14px;border-width:3px 0 0 3px}.br.tr{top:14px;right:14px;border-width:3px 3px 0 0}
+.br.bl{bottom:14px;left:14px;border-width:0 0 3px 3px}.br.brr{bottom:14px;right:14px;border-width:0 3px 3px 0}
+.vf-top{position:absolute;top:28px;left:clamp(56px,7vw,100px);right:clamp(56px,7vw,100px);display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.rec{display:inline-flex;align-items:center;gap:8px;color:var(--white)}
+.rec i{width:10px;height:10px;border-radius:50%;background:var(--rec);box-shadow:0 0 12px var(--rec);animation:blink 1.2s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.vf-top .tcw{display:flex;gap:22px;align-items:center}
+.focus{position:absolute;right:clamp(60px,9vw,170px);bottom:clamp(70px,7.5vw,120px);width:clamp(120px,12vw,180px);aspect-ratio:1;pointer-events:none}
+.focus span{position:absolute;width:22%;height:22%;border:0 solid var(--gold-hi)}
+.focus span:nth-child(1){top:0;left:0;border-width:2px 0 0 2px}.focus span:nth-child(2){top:0;right:0;border-width:2px 2px 0 0}
+.focus span:nth-child(3){bottom:0;left:0;border-width:0 0 2px 2px}.focus span:nth-child(4){bottom:0;right:0;border-width:0 2px 2px 0}
+.focus em{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--gold-hi);font-style:normal}
+.focus b{position:absolute;left:0;right:0;top:calc(100% + 10px);text-align:center;font-size:12px;font-weight:600;color:var(--gold-hi);letter-spacing:.06em}
+.vf h1{position:relative;margin:0;font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(44px,8.6vw,138px);line-height:.95;letter-spacing:-.01em;color:var(--white);max-width:11ch}
+.vf-sub{position:relative;margin:clamp(18px,2.4vw,30px) 0 0;font-size:clamp(17px,1.5vw,20px);color:var(--soft);max-width:54ch}
+.vf-cta{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:clamp(22px,3vw,36px)}
+.vf-cta .btn-gold{min-height:54px;padding:0 26px;font-size:16px}
+.vf-price{font-size:15px;color:var(--muted)}
+.vf-price b{color:var(--gold);font-weight:700}
+/* the one load moment: the lens pulls focus */
+@media (prefers-reduced-motion:no-preference){
+  .vf h1{animation:pull 1.3s cubic-bezier(.2,.7,.2,1) .15s both}
+  .focus{animation:lock 1.3s cubic-bezier(.2,.7,.2,1) .15s both}
+  @keyframes pull{0%{filter:blur(14px);opacity:.25;letter-spacing:.06em}70%{filter:blur(0);opacity:1}100%{filter:blur(0);opacity:1;letter-spacing:-.01em}}
+  @keyframes lock{0%{transform:scale(1.6);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}
+}
 
-.studio{max-width:1600px;margin:0 auto;padding:22px 24px 10px;display:grid;grid-template-columns:1fr;gap:18px}
-@media (min-width:1100px){ .studio{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start} .col-out{position:sticky;top:84px} }
+/* ===== TOOL INDEX ===== */
+.tools{max-width:1600px;margin:0 auto;padding:clamp(48px,7vw,96px) var(--pad) 0}
+.tools-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 30px;margin-bottom:22px}
+.tools-h h2{margin:0;font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(28px,3.4vw,46px);line-height:1.05;color:var(--white)}
+.tools-h p{margin:0;color:var(--muted);font-size:15px;max-width:46ch}
+.index{list-style:none;margin:0;padding:0;border-top:1px solid var(--line2)}
+.svc{position:relative;width:100%;display:grid;grid-template-columns:64px minmax(0,1.15fr) minmax(0,1.3fr) 150px;align-items:center;gap:8px 28px;padding:22px 22px 22px 18px;
+  background:none;border:0;border-bottom:1px solid var(--line2);color:var(--text);text-align:left;cursor:pointer;font-family:Inter,sans-serif;transition:background .18s}
+.svc::before{content:"";position:absolute;left:0;top:-1px;bottom:-1px;width:4px;background:var(--gold);transform:scaleY(0);transform-origin:center;transition:transform .2s}
+.svc:hover{background:#0d0b05}
+.svc[aria-pressed="true"]{background:linear-gradient(90deg,#191304,#0b0903 60%)}
+.svc[aria-pressed="true"]::before{transform:scaleY(1)}
+.svc .gl{width:56px;height:56px;color:var(--muted);transition:color .18s}
+.svc:hover .gl,.svc[aria-pressed="true"] .gl{color:var(--gold)}
+.svc .nm{font-family:Orbitron,sans-serif;font-weight:700;font-size:clamp(20px,2vw,28px);line-height:1.1;color:var(--white)}
+.svc[aria-pressed="true"] .nm{color:var(--gold-hi)}
+.svc .ln{font-size:15px;color:var(--soft);max-width:48ch}
+.svc .pr{justify-self:end;text-align:right;font-size:13px;color:var(--muted);line-height:1.3}
+.svc .pr b{display:block;font-family:Orbitron,sans-serif;font-size:20px;font-weight:700;color:var(--gold)}
+.tally{position:absolute;right:10px;top:12px;width:8px;height:8px;border-radius:50%;background:transparent}
+.svc[aria-pressed="true"] .tally{background:var(--rec);box-shadow:0 0 10px var(--rec)}
+.soon-h{margin:34px 0 12px;font-size:15px;font-weight:600;color:var(--soft)}
+.soon-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line2);border:1px solid var(--line2)}
+.soon{position:relative;width:100%;height:100%;display:grid;grid-template-columns:40px 1fr;gap:4px 14px;align-items:start;padding:18px;background:#000;border:0;color:var(--text);text-align:left;cursor:pointer;font-family:Inter,sans-serif}
+.soon:hover{background:#0a0803}
+.soon[aria-pressed="true"]{background:#120e04}
+.soon .gl{width:40px;height:40px;color:#6d6650;grid-row:span 2}
+.soon .nm{font-weight:700;font-size:16px;color:var(--soft)}
+.soon .ln{font-size:14px;color:var(--muted)}
+.tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;color:var(--gold);border:1px solid var(--gold-dim);border-radius:999px;padding:1px 8px;vertical-align:2px;white-space:nowrap}
+
+/* ===== WORKSPACE ===== */
+.ws{max-width:1600px;margin:0 auto;padding:clamp(48px,6vw,80px) var(--pad) 0;scroll-margin-top:70px}
+.ws-head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 40px;align-items:end;padding-bottom:22px;border-bottom:1px solid var(--line2)}
+.ws-head h2{margin:0;font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(30px,4vw,56px);line-height:1;color:var(--white)}
+.ws-head p{margin:10px 0 0;color:var(--soft);font-size:16px;max-width:52ch}
+.rule{border-left:3px solid var(--gold);padding:6px 0 6px 16px;font-size:15px;color:var(--soft)}
+.rule b{display:block;color:var(--white);font-size:14px;margin-bottom:2px}
+.studio{padding-top:22px;display:grid;grid-template-columns:1fr;gap:18px}
+@media (min-width:1100px){ .studio{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start} .col-out{position:sticky;top:84px} }
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}
 .panel{border:1px solid var(--line2);border-radius:14px;background:var(--card);padding:20px 22px;display:flex;flex-direction:column;gap:14px}
-.panel-h{display:flex;align-items:baseline;gap:12px}
-.panel-h h2{margin:0;font-size:19px;font-weight:700;color:var(--white)}
+.panel-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.panel-h h3{margin:0;font-size:19px;font-weight:700;color:var(--white)}
 .panel-h .n{font-family:Orbitron,sans-serif;font-size:15px;font-weight:700;color:var(--gold);border:1px solid var(--gold-dim);border-radius:6px;padding:1px 7px}
 .panel-h .opt{font-size:13px;color:var(--muted)}
 .field{display:flex;flex-direction:column;gap:7px}
 .field>label,.lbl{font-size:14px;font-weight:600;color:var(--white)}
 .hint{font-size:13px;color:var(--muted);margin:0}
-textarea{width:100%;background:#0a0a0a;border:1px solid #333;border-radius:9px;color:var(--text);font-family:Inter,sans-serif;font-size:15px;padding:11px 13px;resize:vertical}
-textarea:focus{border-color:var(--gold);outline:none}
+textarea,select{width:100%;background:#060502;border:1px solid #3a3322;border-radius:9px;color:var(--text);font-family:Inter,sans-serif;font-size:15px;padding:11px 13px}
+textarea{resize:vertical}
+select{min-height:42px;padding:8px 10px}
+textarea:focus,select:focus{border-color:var(--gold);outline:none}
 #idea{min-height:72px}
 #prompt{min-height:120px;line-height:1.6}
+#pr-text{min-height:160px;line-height:1.6}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#161616;border:1px solid #333;color:var(--soft);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;min-height:38px;font-family:Inter,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip:hover{border-color:#5a5a5a;color:var(--white)}
+.chip{background:#12100a;border:1px solid #3a3322;color:var(--soft);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;min-height:38px;font-family:Inter,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:hover{border-color:#6a5a2a;color:var(--white)}
 .chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#0a0a0a;font-weight:600}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--soft);cursor:pointer}
+.chip small{font-weight:400;opacity:.8}
+.seg{display:inline-flex;border:1px solid #3a3322;border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{background:none;border:0;border-radius:7px;color:var(--soft);font-family:Inter,sans-serif;font-size:14px;font-weight:600;min-height:38px;padding:0 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#0a0a0a}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--soft);cursor:pointer;border:1px solid var(--gold-dim);background:#0f0c04;border-radius:10px;padding:12px 14px}
 .check input{width:18px;height:18px;accent-color:var(--gold);margin-top:2px;flex:none}
 .msg{font-size:14px;margin:0}
+.msg:empty{display:none}
 .msg.err{color:var(--red)} .msg.ok{color:var(--green)}
-.face{display:flex;gap:14px;align-items:center}
-.face-pic{width:84px;height:84px;border-radius:12px;border:1px dashed #444;background:#0a0a0a center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center}
-.face-pic.has{border:1px solid var(--gold)}
 .spin{width:18px;height:18px;border-radius:50%;border:3px solid #3a2f0e;border-top-color:var(--gold);animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
+.btn-gold .spin{border-color:#6a5512;border-top-color:#0a0a0a}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* the memorable thing: a film gate that becomes your shot */
-.gate{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;background:radial-gradient(110% 130% at 50% 110%,#1a1405 0%,#0d0b06 50%,#080808 100%);border:1px solid #241d0a;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:0 auto}
+.fmt{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fmt button{display:flex;align-items:center;gap:16px;text-align:left;background:var(--card);border:2px solid var(--line2);border-radius:14px;padding:16px 18px;cursor:pointer;color:var(--text);font-family:Inter,sans-serif;min-height:96px}
+.fmt button:hover{border-color:#5a4a14}
+.fmt button[aria-pressed="true"]{border-color:var(--gold);background:#17130a}
+.fmt .ico{flex:none;border:2px solid currentColor;border-radius:5px;color:var(--muted)}
+.fmt button[aria-pressed="true"] .ico{color:var(--gold)}
+.fmt .ico.v{width:26px;height:46px}.fmt .ico.h{width:56px;height:32px}
+.fmt b{display:block;font-family:Orbitron,sans-serif;font-size:clamp(18px,1.8vw,24px);color:var(--white);line-height:1.1}
+.fmt span.t{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+@media (max-width:640px){ .fmt{grid-template-columns:1fr} .fmt button{min-height:80px} }
+.att{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){ .att{grid-template-columns:1fr} }
+.slot{position:relative;border:1px dashed #4a4130;border-radius:12px;background:#060502;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;text-align:center;cursor:pointer;overflow:hidden}
+.slot:hover{border-color:var(--gold)}
+.slot.has{border:1px solid var(--gold);cursor:default}
+.slot.tall{min-height:190px}
+.slot b{font-size:15px;color:var(--white)}
+.slot span{font-size:13px;color:var(--muted)}
+.slot .plus{font-size:28px;color:var(--gold);line-height:1}
+.slot img,.slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot .x{position:absolute;top:8px;right:8px;z-index:2;background:rgba(0,0,0,.75);border:1px solid #555;color:#fff;border-radius:6px;min-height:32px;padding:0 10px;font-size:13px;cursor:pointer;font-family:Inter,sans-serif}
+.slot .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:13px;padding:18px 10px 8px;text-align:left}
+.mode{border-left:3px solid var(--gold);background:#15120a;border-radius:0 8px 8px 0;padding:10px 14px;font-size:14px;color:var(--soft);margin:0}
+.mode b{color:var(--white)}
+.faces{display:flex;flex-direction:column;gap:10px}
+.facerow{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line2);border-radius:12px;padding:10px;background:#060502}
+.facerow img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--gold)}
+.facerow label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.addface{border:1px dashed #4a4130;border-radius:12px;background:#060502;min-height:64px;color:var(--white);font-family:Inter,sans-serif;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.addface:hover{border-color:var(--gold)}
+.addface span{color:var(--gold);font-size:24px;line-height:1}
+.songnow{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;border:1px solid var(--gold);border-radius:12px;padding:12px 14px;background:#0f0c04}
+.songnow b{color:var(--white);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.songnow span{font-size:13px;color:var(--muted)}
+.songnow audio{grid-column:1/-1;width:100%;height:38px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line2)}
+.count{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.soonbox{border:1px solid var(--line2);border-radius:14px;padding:28px;background:var(--card)}
+.soonbox p{margin:0 0 12px;color:var(--soft);font-size:16px;max-width:56ch}
+.soonbox .live-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* the monitor: a gold film gate */
+.reel{position:relative;padding:10px 26px;border-radius:12px;background:#0b0903;border:1px solid #2e2610}
+.reel::before,.reel::after{content:"";position:absolute;top:10px;bottom:10px;width:10px;
+  background:repeating-linear-gradient(180deg,#2e2610 0 9px,transparent 9px 20px);border-radius:2px}
+.reel::before{left:8px}.reel::after{right:8px}
+.gate{position:relative;width:100%;aspect-ratio:16/9;border-radius:6px;background:radial-gradient(110% 130% at 50% 110%,#1a1405 0%,#0d0b06 50%,#000 100%);border:1px solid #3a2f10;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:0 auto}
 .gate.v916{aspect-ratio:9/16;max-height:640px;width:auto;height:min(640px,70vh)}
 .gate video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.gate .c{position:absolute;width:26px;height:26px;border-color:var(--gold);border-style:solid;opacity:.75;pointer-events:none;z-index:2}
+.gate .c{position:absolute;width:26px;height:26px;border-color:var(--gold);border-style:solid;opacity:.8;pointer-events:none;z-index:2}
 .gate .c.tl{top:12px;left:12px;border-width:2px 0 0 2px}.gate .c.tr{top:12px;right:12px;border-width:2px 2px 0 0}
 .gate .c.bl{bottom:12px;left:12px;border-width:0 0 2px 2px}.gate .c.br{bottom:12px;right:12px;border-width:0 2px 2px 0}
-.gate .say{position:relative;z-index:1;max-width:80%;text-align:center;color:#8c7a45;font-size:15px}
-.gate .say b{display:block;font-family:Orbitron,sans-serif;color:var(--gold);font-size:13px;letter-spacing:.2em;margin-bottom:6px}
+.gate .say{position:relative;z-index:1;max-width:80%;text-align:center;color:#9c8a55;font-size:15px}
+.gate .say b{display:block;font-family:Orbitron,sans-serif;color:var(--gold);font-size:18px;letter-spacing:.04em;margin-bottom:8px}
 .gate.busy .say{color:var(--soft)}
 .gate.busy::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;background:var(--gold);animation:run 1.6s ease-in-out infinite}
 @keyframes run{0%{left:-40%}100%{left:100%}}
@@ -88,40 +211,58 @@ textarea:focus{border-color:var(--gold);outline:none}
 .price b{font-family:Orbitron,sans-serif;font-size:40px;color:var(--gold);line-height:1;white-space:nowrap}
 .price span{font-size:14px;color:var(--muted);text-align:right}
 #go{min-height:52px;font-size:16px;width:100%}
-.fmt{max-width:1600px;margin:0 auto;padding:22px 24px 0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.fmt button{display:flex;align-items:center;gap:18px;text-align:left;background:var(--card);border:2px solid var(--line2);border-radius:16px;padding:20px 22px;cursor:pointer;color:var(--text);font-family:Inter,sans-serif;min-height:112px}
-.fmt button:hover{border-color:#5a4a14}
-.fmt button[aria-pressed="true"]{border-color:var(--gold);background:#17130a}
-.fmt .ico{flex:none;border:2px solid currentColor;border-radius:6px;color:var(--muted)}
-.fmt button[aria-pressed="true"] .ico{color:var(--gold)}
-.fmt .ico.v{width:30px;height:52px}.fmt .ico.h{width:64px;height:36px}
-.fmt b{display:block;font-family:Orbitron,sans-serif;font-size:clamp(20px,2.4vw,28px);color:var(--white);line-height:1.1}
-.fmt span.t{display:block;font-size:14px;color:var(--muted);margin-top:4px}
-@media (max-width:640px){ .fmt{grid-template-columns:1fr} .fmt button{min-height:88px} }
-.att{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:520px){ .att{grid-template-columns:1fr} }
-.slot{position:relative;border:1px dashed #444;border-radius:12px;background:#0a0a0a;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;text-align:center;cursor:pointer;overflow:hidden}
-.slot:hover{border-color:var(--gold)}
-.slot.has{border:1px solid var(--gold);cursor:default}
-.slot b{font-size:15px;color:var(--white)}
-.slot span{font-size:13px;color:var(--muted)}
-.slot .plus{font-size:28px;color:var(--gold);line-height:1}
-.slot img,.slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.slot .x{position:absolute;top:8px;right:8px;z-index:2;background:rgba(0,0,0,.75);border:1px solid #555;color:#fff;border-radius:6px;min-height:32px;padding:0 10px;font-size:13px;cursor:pointer;font-family:Inter,sans-serif}
-.slot .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:13px;padding:18px 10px 8px;text-align:left}
-.mode{border-left:3px solid var(--gold);background:#15120a;border-radius:0 8px 8px 0;padding:10px 14px;font-size:14px;color:var(--soft)}
-.mode b{color:var(--white)}
-.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
-.shot{border:1px solid var(--line2);border-radius:10px;background:#0d0d0d;overflow:hidden;display:flex;flex-direction:column}
+
+/* history */
+.hist{max-width:1600px;margin:0 auto;padding:clamp(48px,6vw,80px) var(--pad) 0}
+.hist-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 30px;margin-bottom:16px}
+.hist-h h2{margin:0;font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(24px,2.6vw,34px);color:var(--white)}
+.hist-h p{margin:0;font-size:14px;color:var(--muted);max-width:70ch}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.shot{border:1px solid var(--line2);border-radius:10px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
 .shot video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}
-.shot .b{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.shot .b b{font-size:13px;color:var(--white);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot .b{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.shot .b i{font-style:normal;font-size:12px;color:var(--gold)}
+.shot .b b{font-size:14px;color:var(--white);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shot .row{gap:6px}
-.empty{font-size:14px;color:var(--muted);margin:0}
-footer{border-top:1px solid var(--line);margin-top:40px}
+.empty{font-size:15px;color:var(--muted);margin:0;border:1px dashed var(--line2);border-radius:12px;padding:22px}
+
+footer{border-top:1px solid var(--line);margin-top:64px}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;padding:28px 24px;max-width:1200px;margin:0 auto;font-size:14px;color:var(--muted)}
-@media (max-width:560px){ .from{align-items:flex-start} .gate.v916{height:60vh} }
-@media (prefers-reduced-motion:reduce){ .spin,.gate.busy::after{animation:none} }
+
+@media (max-width:1240px){ .focus{display:none} }
+@media (max-width:1000px){
+  .svc{grid-template-columns:52px minmax(0,1fr) auto;padding:18px 14px}
+  .svc .gl{width:48px;height:48px;grid-row:span 2}
+  .svc .ln{grid-column:2/4;grid-row:2}
+  .svc .pr{grid-column:3;grid-row:1}
+  .soon-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ws-head{grid-template-columns:1fr}
+}
+@media (max-width:700px){ header{position:static} }
+@media (max-width:560px){
+  .vf-frame{min-height:540px;padding-top:84px}
+  .vf-top{left:24px;right:24px;top:24px;font-size:13px}
+  .vf-top .vf-ar{display:none}
+  .svc{grid-template-columns:40px minmax(0,1fr);gap:4px 14px}
+  .svc .gl{width:40px;height:40px;grid-row:span 3}
+  .svc .ln{grid-column:2;grid-row:2}
+  .svc .pr{grid-column:2;grid-row:3;justify-self:start;text-align:left}
+  .svc .pr b{display:inline;font-size:16px;margin-right:6px}
+  .soon-grid{grid-template-columns:1fr}
+  .panel{padding:18px 16px}
+  .reel{padding:8px 20px}
+  .reel::before{left:5px}.reel::after{right:5px}
+  .gate.v916{height:60vh}
+  .facerow{grid-template-columns:60px 1fr}
+  .facerow img{width:60px;height:60px}
+  .facerow .x{grid-column:1/-1}
+  .price b{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .spin,.gate.busy::after,.rec i{animation:none}
+  .svc,.svc::before,.svc .gl{transition:none}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -131,6 +272,22 @@ footer{border-top:1px solid var(--line);margin-top:40px}
 <script src="/js/md-library.js"></script>
 </head>
 <body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-shot" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="14" width="38" height="27" rx="2"/><path d="M5 14l5-8h33l-5 8M17 6l-5 8M28 6l-5 8M39 6l-5 8"/><path d="M21 22v12l10-6z"/></g></symbol>
+    <symbol id="g-faceswap" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="18" r="8"/><circle cx="34" cy="30" r="8"/><path d="M26 10c6 0 10 3 11 9M37 19l2-4M37 19l-4-1M22 38c-6 0-10-3-11-9M11 29l-2 4M11 29l4 1"/></g></symbol>
+    <symbol id="g-motion" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="8" r="4"/><path d="M24 13l-2 13 6 7 2 11M22 26l-7 8-3 10M23 17l-9 4-4-6M23 17l9-1 6-7"/><path d="M40 24h4M40 30h3M4 30h4" opacity=".6"/></g></symbol>
+    <symbol id="g-lipsync" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 26c6-7 12-7 18-3 6-4 12-4 18 3-6 9-30 9-36 0z"/><path d="M6 26h36"/><path d="M10 12v6M16 8v10M22 11v7M28 6v12M34 10v8M40 13v5"/></g></symbol>
+    <symbol id="g-presenter" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="17" r="7"/><path d="M5 42c1-9 6-14 13-14s12 5 13 14"/><path d="M33 12c3 2 3 8 0 10M38 8c6 4 6 14 0 18"/></g></symbol>
+    <symbol id="g-upscale" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="27" width="14" height="14"/><path d="M5 7h36v34H24M28 12h8v8M36 12L24 24"/></g></symbol>
+    <symbol id="g-restore" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="9" width="30" height="30"/><path d="M6 33l9-9 7 6 5-4 9 8"/><circle cx="26" cy="18" r="3"/><path d="M40 6v8M36 10h8"/></g></symbol>
+    <symbol id="g-karaoke" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="14" y="5" width="12" height="20" rx="6"/><path d="M9 20c0 7 5 11 11 11s11-4 11-11M20 31v9M14 40h12M34 14h10M34 22h7"/></g></symbol>
+    <symbol id="g-translate" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h24v16H14l-6 6v-6H4z"/><path d="M20 28v6h14l6 6v-6h4V18h-10"/></g></symbol>
+    <symbol id="g-productad" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M18 4h8v6l4 5v27H14V15l4-5z"/><path d="M14 24h16"/><path d="M36 10l6-3M37 18h6M36 26l6 3" stroke-linecap="round"/></g></symbol>
+    <symbol id="g-cartoon" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M24 5l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><circle cx="20" cy="22" r="1.4" fill="currentColor"/><circle cx="28" cy="22" r="1.4" fill="currentColor"/><path d="M20 28c2 2 6 2 8 0"/></g></symbol>
+  </defs>
+</svg>
 
 <header>
 <nav class="main" aria-label="Main">
@@ -150,87 +307,246 @@ footer{border-top:1px solid var(--line);margin-top:40px}
 </nav>
 </header>
 
-<section class="hero" aria-labelledby="hero-h">
-  <div>
-    <h1 id="hero-h">Your music video, one shot at a time.</h1>
-    <p>Describe a shot or pick a line of your song. Add a photo of a person or a place, or upload your own video and put someone into it. Watch each clip before you make the next.</p>
+<main>
+<section class="vf" aria-labelledby="hero-h">
+  <div class="vf-frame">
+    <span class="br tl" aria-hidden="true"></span><span class="br tr" aria-hidden="true"></span><span class="br bl" aria-hidden="true"></span><span class="br brr" aria-hidden="true"></span>
+    <div class="vf-top" aria-hidden="true">
+      <span class="rec"><i></i>REC</span>
+      <span class="tcw"><span id="tc">00:00:00:00</span><span class="vf-ar">16:9</span></span>
+    </div>
+    <div class="focus" aria-hidden="true"><span></span><span></span><span></span><span></span><em></em><b>Face found</b></div>
+    <h1 id="hero-h">Make any video with AI.</h1>
+    <p class="vf-sub">Turn a few words into a shot, swap faces in a clip, make a photo sing your song or dance like you. One studio for creators who post in English and Spanish.</p>
+    <div class="vf-cta">
+      <a class="btn btn-gold" href="#tools">Pick what to make</a>
+      <span class="vf-price">From <b>2 GNS</b> a video, about $0.20. If the engine fails, you get your credits back.</span>
+    </div>
   </div>
-  <div class="from"><span>A 5-second AI shot from</span><b>2 GNS</b><span>about $0.20</span></div>
 </section>
 
-<div class="fmt" id="fmt" role="group" aria-label="What are you making?">
-  <button type="button" data-v="9:16" aria-pressed="false"><span class="ico v" aria-hidden="true"></span><span><b>Short</b><span class="t">Vertical 9:16 for TikTok, Reels and YouTube Shorts</span></span></button>
-  <button type="button" data-v="16:9" aria-pressed="true"><span class="ico h" aria-hidden="true"></span><span><b>Long video</b><span class="t">Wide 16:9 for YouTube. Make it shot by shot, then join the shots in Montage</span></span></button>
-</div>
+<section class="tools" id="tools" aria-labelledby="tools-h">
+  <div class="tools-h">
+    <h2 id="tools-h">What do you want to make?</h2>
+    <p>Pick a tool. You see the price before you pay. 1 GNS is $0.10.</p>
+  </div>
+  <ul class="index" id="index">
+    <li><button class="svc" type="button" data-s="shot" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-shot"/></svg><span class="nm">Create a shot</span><span class="ln">Words, a photo or your own clip become a 5-second shot. You can star in it.</span><span class="pr"><b>2 GNS</b>a shot</span><span class="tally" aria-hidden="true"></span></button></li>
+    <li><button class="svc" type="button" data-s="faceswap" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-faceswap"/></svg><span class="nm">Swap faces in a video</span><span class="ln">Put up to three new faces into a video of up to 60 seconds.</span><span class="pr"><b>3 GNS</b>and up, per face</span><span class="tally" aria-hidden="true"></span></button></li>
+    <li><button class="svc" type="button" data-s="motion" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-motion"/></svg><span class="nm">Copy the moves</span><span class="ln">A person, a pet, a toy or a drawing does the moves from your video.</span><span class="pr"><b>5 GNS</b>and up</span><span class="tally" aria-hidden="true"></span></button></li>
+    <li><button class="svc" type="button" data-s="lipsync" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-lipsync"/></svg><span class="nm">Sing your song</span><span class="ln">A photo or video of the singer sings your song with the lips in time.</span><span class="pr"><b>3 GNS</b>and up</span><span class="tally" aria-hidden="true"></span></button></li>
+    <li><button class="svc" type="button" data-s="presenter" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-presenter"/></svg><span class="nm">Talking presenter</span><span class="ln">Write the words, pick a face and a voice. They say it to the camera.</span><span class="pr"><b>4 GNS</b>and up</span><span class="tally" aria-hidden="true"></span></button></li>
+  </ul>
+  <p class="soon-h">Coming soon</p>
+  <ul class="soon-grid">
+    <li><button class="soon" type="button" data-s="upscale" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-upscale"/></svg><span class="nm">Sharpen to HD and 4K</span><span class="ln">Small or blurry videos made sharp for a big screen.</span></button></li>
+    <li><button class="soon" type="button" data-s="restore" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-restore"/></svg><span class="nm">Bring old photos to life</span><span class="ln">An old family photo moves, smiles and blinks.</span></button></li>
+    <li><button class="soon" type="button" data-s="karaoke" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-karaoke"/></svg><span class="nm">Karaoke and lyrics on screen</span><span class="ln">Your song with the words lighting up in time.</span></button></li>
+    <li><button class="soon" type="button" data-s="translate" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-translate"/></svg><span class="nm">Speak another language</span><span class="ln">Your video in Spanish or English, in your own voice.</span></button></li>
+    <li><button class="soon" type="button" data-s="productad" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-productad"/></svg><span class="nm">Ad from a product photo</span><span class="ln">One photo of your product becomes a short ad.</span></button></li>
+    <li><button class="soon" type="button" data-s="cartoon" aria-pressed="false" aria-controls="ws"><svg class="gl" aria-hidden="true"><use href="#g-cartoon"/></svg><span class="nm">Turn your video into a cartoon</span><span class="ln">Your clip redrawn as animation, same moves and timing.</span></button></li>
+  </ul>
+</section>
 
-<main class="studio">
-  <div class="col">
-    <!-- 1 THE SHOT -->
-    <section class="panel" aria-labelledby="h1s">
-      <div class="panel-h"><span class="n">1</span><h2 id="h1s">The shot</h2></div>
-      <div class="field hidden" id="song-lines-box">
-        <span class="lbl">From your last song</span>
-        <div class="chips" id="song-lines"></div>
-      </div>
-      <div class="field">
-        <label for="idea">Your idea or a line of your song</label>
-        <textarea id="idea" maxlength="800" placeholder="e.g. Late night, a spark in my head, words I never said"></textarea>
-      </div>
-      <div class="row">
-        <button class="btn btn-ghost" id="write" type="button">&#10022; Let the AI director write it (free)</button>
-      </div>
-      <p class="msg" id="w-msg" aria-live="polite"></p>
-      <div class="field">
-        <label for="prompt">Shot description</label>
-        <textarea id="prompt" maxlength="1200" placeholder="e.g. A young woman walks through a white Andalusian alley at sunset, orange light on the walls, slow camera dolly behind her"></textarea>
-        <p class="hint">This is what the video engine sees. Edit it as you like: subject, action, place, light, camera move.</p>
-      </div>
-    </section>
-
-    <!-- 2 ATTACH -->
-    <section class="panel" aria-labelledby="h2s">
-      <div class="panel-h"><span class="n">2</span><h2 id="h2s">Add a photo or a video</h2><span class="opt">optional</span></div>
-      <div class="att">
-        <div class="slot" id="slot-person" role="button" tabindex="0" aria-label="Add a photo of a person">
-          <span class="plus" aria-hidden="true">+</span><b>A person</b><span>Photo of you or someone who agreed. They become the star of the shot.</span>
-        </div>
-        <div class="slot" id="slot-place" role="button" tabindex="0" aria-label="Add a photo of a place, or a video">
-          <span class="plus" aria-hidden="true">+</span><b>A place or a video</b><span>A photo to bring to life, or your own video to put the person into.</span>
-        </div>
-      </div>
-      <input id="f-person" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
-      <input id="f-place" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden/>
-      <p class="mode" id="mode"></p>
-      <label class="check hidden" id="consent-box"><input type="checkbox" id="consent"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
-    </section>
+<section class="ws" id="ws" aria-labelledby="ws-name">
+  <div class="ws-head">
+    <div>
+      <h2 id="ws-name">Create a shot</h2>
+      <p id="ws-line"></p>
+    </div>
+    <div class="rule" id="ws-rule-box"><b>How the price works</b><span id="ws-rule"></span></div>
   </div>
 
-  <div class="col col-out">
-    <!-- 3 MAKE -->
-    <section class="panel" aria-labelledby="h3s">
-      <div class="panel-h"><span class="n">3</span><h2 id="h3s">Make the shot</h2></div>
-      <div class="gate" id="gate">
-        <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
-        <div class="say" id="say"><b>YOUR SHOT</b>Describe it on the left, then press the button below.</div>
+  <div class="studio">
+    <div class="col col-in">
+
+      <!-- ============ SHOT ============ -->
+      <div class="col" data-ws="shot">
+        <div class="fmt" id="fmt" role="group" aria-label="What are you making?">
+          <button type="button" data-v="9:16" aria-pressed="false"><span class="ico v" aria-hidden="true"></span><span><b>Short</b><span class="t">Vertical 9:16 for TikTok, Reels and YouTube Shorts</span></span></button>
+          <button type="button" data-v="16:9" aria-pressed="true"><span class="ico h" aria-hidden="true"></span><span><b>Long video</b><span class="t">Wide 16:9 for YouTube. Make it shot by shot, then join the shots in Montage</span></span></button>
+        </div>
+        <section class="panel" aria-labelledby="h1s">
+          <div class="panel-h"><span class="n">1</span><h3 id="h1s">The shot</h3></div>
+          <div class="field hidden" id="song-lines-box">
+            <span class="lbl">From your last song</span>
+            <div class="chips" id="song-lines"></div>
+          </div>
+          <div class="field">
+            <label for="idea">Your idea or a line of your song</label>
+            <textarea id="idea" maxlength="800" placeholder="e.g. Late night, a spark in my head, words I never said"></textarea>
+          </div>
+          <div class="row">
+            <button class="btn btn-ghost" id="write" type="button">&#10022; Let the AI director write it (free)</button>
+          </div>
+          <p class="msg" id="w-msg" aria-live="polite"></p>
+          <div class="field">
+            <label for="prompt">Shot description</label>
+            <textarea id="prompt" maxlength="1200" placeholder="e.g. A young woman walks through a white Andalusian alley at sunset, orange light on the walls, slow camera dolly behind her"></textarea>
+            <p class="hint">This is what the video engine sees. Edit it as you like: subject, action, place, light, camera move.</p>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="h2s">
+          <div class="panel-h"><span class="n">2</span><h3 id="h2s">Add a photo or a video</h3><span class="opt">optional</span></div>
+          <div class="att">
+            <div class="slot" id="slot-person" data-input="f-person" role="button" tabindex="0" aria-label="Add a photo of a person">
+              <span class="plus" aria-hidden="true">+</span><b>A person</b><span>Photo of you or someone who agreed. They become the star of the shot.</span>
+            </div>
+            <div class="slot" id="slot-place" data-input="f-place" role="button" tabindex="0" aria-label="Add a photo of a place, or a video">
+              <span class="plus" aria-hidden="true">+</span><b>A place or a video</b><span>A photo to bring to life, or your own video to put the person into.</span>
+            </div>
+          </div>
+          <input id="f-person" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
+          <input id="f-place" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden/>
+          <p class="mode" id="mode"></p>
+          <label class="check hidden" id="consent-box"><input type="checkbox" id="consent"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
+        </section>
       </div>
-      <div class="row" style="justify-content:flex-end">
-        <div class="row hidden" id="out-actions">
+
+      <!-- ============ FACE SWAP ============ -->
+      <div class="col hidden" data-ws="faceswap">
+        <section class="panel" aria-labelledby="fs-h1">
+          <div class="panel-h"><span class="n">1</span><h3 id="fs-h1">The video</h3><span class="opt">up to 60 seconds</span></div>
+          <div class="slot tall" id="slot-fs-video" data-input="f-fs-video" role="button" tabindex="0" aria-label="Add the video">
+            <span class="plus" aria-hidden="true">+</span><b>Add your video</b><span>MP4, MOV or WebM, up to 60 seconds and 200 MB. The faces you want to change should be clear and turned to the camera.</span>
+          </div>
+          <input id="f-fs-video" type="file" accept="video/mp4,video/quicktime,video/webm" hidden/>
+        </section>
+        <section class="panel" aria-labelledby="fs-h2">
+          <div class="panel-h"><span class="n">2</span><h3 id="fs-h2">The new faces</h3><span class="opt">1 to 3 photos</span></div>
+          <p class="hint">For each photo, choose which face in the video it replaces. Faces are counted by size on screen: the largest is usually the person nearest the camera.</p>
+          <div class="faces" id="fs-faces"></div>
+          <button class="addface" id="fs-add" type="button"><span aria-hidden="true">+</span> Add a face photo</button>
+          <input id="f-fs-face" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
+          <label class="check" id="consent-fs-box"><input type="checkbox" id="consent-fs"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity. The same goes for the people in the video.</span></label>
+        </section>
+      </div>
+
+      <!-- ============ MOTION ============ -->
+      <div class="col hidden" data-ws="motion">
+        <section class="panel" aria-labelledby="mo-h">
+          <div class="panel-h"><span class="n">1</span><h3 id="mo-h">The moves and the character</h3></div>
+          <div class="att">
+            <div class="slot tall" id="slot-mo-video" data-input="f-mo-video" role="button" tabindex="0" aria-label="Add the video with the moves">
+              <span class="plus" aria-hidden="true">+</span><b>The moves</b><span>A video of someone dancing or talking, up to 30 seconds. One person, whole body in view works best.</span>
+            </div>
+            <div class="slot tall" id="slot-mo-photo" data-input="f-mo-photo" role="button" tabindex="0" aria-label="Add a photo of the character">
+              <span class="plus" aria-hidden="true">+</span><b>The character</b><span>A photo of anyone or anything: a person, a cat, a toy, a drawing.</span>
+            </div>
+          </div>
+          <input id="f-mo-video" type="file" accept="video/mp4,video/quicktime,video/webm" hidden/>
+          <input id="f-mo-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
+          <p class="mode">The character in your photo does the same moves, with the same timing, as the person in your video.</p>
+          <label class="check" id="consent-mo-box"><input type="checkbox" id="consent-mo"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity. The same goes for the person in the video.</span></label>
+        </section>
+      </div>
+
+      <!-- ============ LIP SYNC ============ -->
+      <div class="col hidden" data-ws="lipsync">
+        <section class="panel" aria-labelledby="ls-h1">
+          <div class="panel-h"><span class="n">1</span><h3 id="ls-h1">The song</h3><span class="opt">up to 3 minutes</span></div>
+          <div class="field" id="ls-mine-box">
+            <span class="lbl">Your songs</span>
+            <div class="chips" id="ls-songs"></div>
+            <p class="hint" id="ls-songs-empty">Songs you make in the <a href="music.html">Song studio</a> show up here.</p>
+          </div>
+          <div class="or">or</div>
+          <button class="addface" id="ls-upload" type="button"><span aria-hidden="true">+</span> Upload a song (MP3, WAV or M4A)</button>
+          <input id="f-ls-audio" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave,audio/mp4,audio/x-m4a,audio/aac,.mp3,.wav,.m4a" hidden/>
+          <div class="songnow hidden" id="ls-now"><b id="ls-now-t"></b><button class="btn btn-ghost btn-sm" id="ls-clear" type="button">Change</button><span id="ls-now-s"></span><audio id="ls-now-a" controls preload="metadata"></audio></div>
+        </section>
+        <section class="panel" aria-labelledby="ls-h2">
+          <div class="panel-h"><span class="n">2</span><h3 id="ls-h2">The singer</h3><span class="opt">a photo or a video</span></div>
+          <div class="att">
+            <div class="slot tall" id="slot-ls-photo" data-input="f-ls-photo" role="button" tabindex="0" aria-label="Add a photo of the singer">
+              <span class="plus" aria-hidden="true">+</span><b>A photo</b><span>One face, looking at the camera, mouth closed.</span>
+            </div>
+            <div class="slot tall" id="slot-ls-video" data-input="f-ls-video" role="button" tabindex="0" aria-label="Add a video of the singer">
+              <span class="plus" aria-hidden="true">+</span><b>A video</b><span>A clip of the singer. Their lips are changed to sing the song.</span>
+            </div>
+          </div>
+          <input id="f-ls-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
+          <input id="f-ls-video" type="file" accept="video/mp4,video/quicktime,video/webm" hidden/>
+          <p class="mode">Long songs can take up to an hour. You can close this page: the video appears in Your videos when you come back.</p>
+          <label class="check" id="consent-ls-box"><input type="checkbox" id="consent-ls"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
+        </section>
+      </div>
+
+      <!-- ============ PRESENTER ============ -->
+      <div class="col hidden" data-ws="presenter">
+        <section class="panel" aria-labelledby="pr-h1">
+          <div class="panel-h"><span class="n">1</span><h3 id="pr-h1">What they say</h3></div>
+          <div class="field">
+            <label for="pr-text">The words</label>
+            <textarea id="pr-text" maxlength="1500" placeholder="e.g. Hi, I'm Lucia. My new song comes out Friday. Here is the story behind it."></textarea>
+            <div class="count" id="pr-count">0 / 1,500</div>
+          </div>
+          <div class="field">
+            <span class="lbl" id="pr-q-l">Voice quality</span>
+            <div class="seg" id="pr-q" role="group" aria-labelledby="pr-q-l">
+              <button type="button" data-q="standard" aria-pressed="true">Standard</button>
+              <button type="button" data-q="premium" aria-pressed="false">Premium</button>
+            </div>
+            <p class="hint" id="pr-q-hint">Standard speaks English and Spanish. Choose Premium for Arabic or for the most natural sound.</p>
+          </div>
+          <div class="field">
+            <span class="lbl" id="pr-v-l">Voice</span>
+            <div class="chips" id="pr-voices" role="group" aria-labelledby="pr-v-l"></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="pr-h2">
+          <div class="panel-h"><span class="n">2</span><h3 id="pr-h2">Who says it</h3></div>
+          <div class="slot tall" id="slot-pr-photo" data-input="f-pr-photo" role="button" tabindex="0" aria-label="Add a photo of the presenter">
+            <span class="plus" aria-hidden="true">+</span><b>A photo of the presenter</b><span>One face, looking at the camera, in good light.</span>
+          </div>
+          <input id="f-pr-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
+          <p class="mode">First the voice is recorded, then the photo speaks it. The video part is charged for the real length of the voice.</p>
+          <label class="check" id="consent-pr-box"><input type="checkbox" id="consent-pr"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
+        </section>
+      </div>
+
+      <!-- ============ COMING SOON ============ -->
+      <div class="col hidden" data-ws="soon">
+        <div class="soonbox">
+          <p><b id="soon-name"></b> is coming soon. <span id="soon-line"></span></p>
+          <p>You can already use these tools:</p>
+          <div class="live-list" id="soon-live"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SHARED MONITOR ============ -->
+    <div class="col col-out">
+      <section class="panel" aria-labelledby="mk-h">
+        <div class="panel-h"><h3 id="mk-h">Make the shot</h3></div>
+        <div class="reel">
+          <div class="gate" id="gate">
+            <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+            <div class="say" id="say" aria-live="polite"><b>Your shot</b>Describe it, then press the button below.</div>
+          </div>
+        </div>
+        <div class="row hidden" id="out-actions" style="justify-content:flex-end">
           <a class="btn btn-ghost btn-sm" id="dl" target="_blank" rel="noopener" download>Download</a>
           <button class="btn btn-ghost btn-sm" id="tolib" type="button">Save to Library</button>
         </div>
-      </div>
-      <div class="price"><b id="cost">2 GNS</b><span id="cost-note">5-second shot, fast engine<br/>Not charged if the engine fails</span></div>
-      <button class="btn btn-gold" id="go" type="button">Make this shot</button>
-      <p class="msg" id="g-msg" aria-live="polite"></p>
-    </section>
-
-    <section class="panel" aria-labelledby="h4s">
-      <div class="panel-h"><h2 id="h4s">Your shots</h2></div>
-      <p class="hint">Saved on this device. Save the ones you like to your Library, then put them together in the <a href="montage.html">Montage</a>. Links may expire after a few days, so download what you want to keep.</p>
-      <div class="shots" id="shots"></div>
-      <p class="empty" id="shots-empty">No shots yet.</p>
-    </section>
+        <div id="buy">
+          <div class="price"><b id="cost">2 GNS</b><span id="cost-note">5-second shot, fast engine<br/>Not charged if the engine fails</span></div>
+          <button class="btn btn-gold" id="go" type="button" style="margin-top:14px">Make this shot</button>
+        </div>
+        <p class="msg" id="g-msg" aria-live="polite"></p>
+      </section>
+    </div>
   </div>
+</section>
+
+<section class="hist" aria-labelledby="h4s">
+  <div class="hist-h">
+    <h2 id="h4s">Your videos</h2>
+    <p>Saved on this device. Save the ones you like to your Library, then put them together in the <a href="montage.html">Montage</a>. Links may expire after a few days, so download what you want to keep.</p>
+  </div>
+  <div class="shots" id="shots"></div>
+  <p class="empty" id="shots-empty">Nothing here yet. Pick a tool above and your first video lands here.</p>
+</section>
 </main>
 
 <footer><div class="foot"><span>&#169; 2026 MercaDream Studio</span><span>Need music first? <a href="music.html">Make your song</a></span></div></footer>
@@ -239,43 +555,47 @@ footer{border-top:1px solid var(--line);margin-top:40px}
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var MAXV = 30;
-  var user = null, credits = null, busy = false, current = null;
+  var SPIN = '<span class="spin" aria-hidden="true"></span> ';
+  var user = null, credits = null, busy = false, current = null, active = 'shot';
   var person = null;            // data URL, resized
   var placeImg = null;          // Image element of the place photo (cropped when sent)
-  var vid = null;               // { file, seconds, url (once uploaded), obj }
+  var vid = null;               // { file, seconds, url (once uploaded) }
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- the services ---------- */
+  var SVC = {
+    shot: { live: true, name: 'Create a shot', line: 'Words, a photo or your own clip become a 5-second shot. Make one, watch it, then make the next.',
+      rule: 'From words or a place photo: 2 GNS a shot. With a person photo: 6 GNS. Putting a person into your own video: 1 GNS a second, 5 to 30 seconds.',
+      make: 'Make the shot', idleT: 'Your shot', idle: 'Describe it, then press the button below.' },
+    faceswap: { live: true, name: 'Swap faces in a video', line: 'Upload a video and up to three face photos. Each photo replaces one face in the video.',
+      rule: 'For each face: 1 GNS for every 3 seconds of video, at least 3 GNS. Two faces cost twice as much as one.',
+      make: 'Swap the faces', idleT: 'Your face swap', idle: 'Add a video and at least one face photo.', working: 'Swapping faces',
+      wait: 'Swapping the faces. This usually takes 2 to 10 minutes. You can stay on this page.' },
+    motion: { live: true, name: 'Copy the moves', line: 'Any character, from a photo, copies the dance or the talk from your video.',
+      rule: '1 GNS for each second of your video, at least 5 GNS. Videos up to 30 seconds.',
+      make: 'Copy the moves', idleT: 'Your character moves', idle: 'Add the video with the moves and a photo of the character.', working: 'Copying the moves',
+      wait: 'Your character is learning the moves. This usually takes 3 to 10 minutes. You can stay on this page.' },
+    lipsync: { live: true, name: 'Sing your song', line: 'Pick one of your songs or upload one. A photo or a video of the singer sings it, lips in time.',
+      rule: '1 GNS for every 2 seconds of song, at least 3 GNS. Songs up to 3 minutes.',
+      make: 'Make them sing', idleT: 'Your singer', idle: 'Pick a song and add a photo or a video of the singer.', working: 'Making the video',
+      wait: 'Your singer is learning the song. Short songs take a few minutes, long songs can take up to an hour. You can close this page: the video appears in Your videos when you come back.' },
+    presenter: { live: true, name: 'Talking presenter', line: 'Write what they say, pick a voice and a face. You get a video of them saying it to the camera.',
+      rule: 'Voice: 1 GNS per 1,000 characters (Premium: 3 GNS). Video: 1 GNS for every 2 seconds of speech, at least 3 GNS.',
+      make: 'Make the presenter', idleT: 'Your presenter', idle: 'Write the words and add a photo of the presenter.', working: 'Making the video',
+      wait: 'Your presenter is learning the words. This usually takes 3 to 15 minutes. You can close this page: the video appears in Your videos when you come back.' },
+    upscale:   { name: 'Sharpen to HD and 4K', line: 'It will make small or blurry videos sharp enough for a big screen.' },
+    restore:   { name: 'Bring old photos to life', line: 'It will turn an old family photo into a few seconds of gentle movement: a smile, a blink, a turn of the head.' },
+    karaoke:   { name: 'Karaoke and lyrics on screen', line: 'It will put the words of your song on screen, lighting up in time, ready to post.' },
+    translate: { name: 'Speak another language', line: 'It will put your video into Spanish or English, in your own voice, with the lips matching.' },
+    productad: { name: 'Ad from a product photo', line: 'It will turn one photo of your product into a short ad clip.' },
+    cartoon:   { name: 'Turn your video into a cartoon', line: 'It will redraw your clip as animation, with the same moves and timing.' }
+  };
+  var LIVE = ['shot', 'faceswap', 'motion', 'lipsync', 'presenter'];
 
   function setMsg(el, t, k) { el.textContent = t || ''; el.className = 'msg' + (k ? ' ' + k : ''); }
   function aspect() { var b = $('fmt').querySelector('[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : '16:9'; }
-  function mode() { return vid ? (person ? 'swap' : 'needperson') : person ? (placeImg ? 'personplace' : 'person') : placeImg ? 'place' : 'text'; }
-  function cost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : (m === 'person' || m === 'personplace') ? 6 : 2; }
-
-  var MODES = {
-    text:        ['A 5-second shot made from your words.', '5-second shot'],
-    place:       ['Your photo comes to life as a 5-second shot. It is cropped to the format you chose.', '5-second shot from your photo'],
-    person:      ['A 5-second shot that keeps the face of the person in your photo.', '5-second shot with your person'],
-    personplace: ['A 5-second shot of your person in the place from your photo.', '5-second shot, your person in your place'],
-    swap:        ['Your person replaces the person in your video. Movement, place and light stay the same. 1 GNS per second.', 'person put into your video'],
-    needperson:  ['Now add the person you want to put into this video.', 'person put into your video']
-  };
-  function refresh() {
-    var m = mode(), c = cost();
-    $('mode').innerHTML = '<b></b> <span></span>';
-    $('mode').querySelector('b').textContent = { text: 'Text to video.', place: 'Photo to video.', person: 'Starring your person.', personplace: 'Your person, your place.', swap: 'Put a person into your video.', needperson: 'One more step.' }[m];
-    $('mode').querySelector('span').textContent = MODES[m][0];
-    $('cost').textContent = c + ' GNS';
-    $('cost-note').innerHTML = '';
-    $('cost-note').appendChild(document.createTextNode(m === 'swap' || m === 'needperson' ? Math.ceil(vid.seconds) + ' s video, ' + MODES[m][1] : MODES[m][1]));
-    $('cost-note').appendChild(document.createElement('br'));
-    $('cost-note').appendChild(document.createTextNode('Not charged if the engine fails'));
-    $('consent-box').classList.toggle('hidden', !(person || vid));
-    $('prompt').placeholder = m === 'swap' || m === 'needperson' ? 'Optional. e.g. Keep the outfit from the photo, natural expression.' : 'e.g. A young woman walks through a white Andalusian alley at sunset, orange light on the walls, slow camera dolly behind her';
-    var go = $('go');
-    if (busy) { go.disabled = true; return; }
-    go.disabled = false;
-    if (!user) { go.textContent = 'Log in to make this shot'; return; }
-    if (m === 'needperson') { go.textContent = 'Add the person first'; return; }
-    go.textContent = (credits !== null && credits < c) ? 'Buy credits (' + c + ' GNS needed)' : 'Make this shot for ' + c + ' GNS';
-  }
+  function secs(s) { s = Math.ceil(s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60 ? (s % 60) + ' s' : ''); }
+  function round2(s) { return Math.round(s * 100) / 100; }
 
   async function api(path, body) {
     var r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -284,18 +604,237 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     if (r.status === 429) throw new Error('Daily limit reached. Try again tomorrow.');
     if (r.status === 402) { var e = new Error('Not enough credits.'); e.code = 402; throw e; }
     if (r.status === 413) throw new Error('Your photos are too large together. Try smaller photos.');
-    if (!r.ok) throw new Error((d.error || 'Something went wrong. Try again.') + (d.refunded ? ' Your ' + d.refunded + ' GNS were returned.' : ''));
+    if (!r.ok) {
+      if (typeof d.balance === 'number') window.dispatchEvent(new CustomEvent('creditsUpdated', { detail: { credits: d.balance } }));
+      throw new Error((d.error || 'Something went wrong. Try again.') + (d.refunded ? ' Your ' + d.refunded + ' GNS were returned.' : ''));
+    }
     return d;
   }
+  function showErr(e) {
+    if (e && e.code === 402) { setMsg($('g-msg'), 'Not enough credits. ', 'err'); var a = document.createElement('a'); a.href = 'pricing.html'; a.textContent = 'Buy credits'; $('g-msg').appendChild(a); }
+    else setMsg($('g-msg'), (e && e.message) || 'Something went wrong. Try again.', 'err');
+  }
+  function enough(c) { if (credits !== null && credits < c) { location.href = 'pricing.html'; return false; } return true; }
+
+  /* ---------- price + button ---------- */
+  var H = {};   // per service: state() and run()
+  function refresh() {
+    var s = SVC[active];
+    $('buy').classList.toggle('hidden', !s.live);
+    if (!s.live) return;
+    var st = H[active].state();
+    $('cost').textContent = st.big || ((st.approx ? '~' : '') + st.cost + ' GNS');
+    $('cost-note').innerHTML = '';
+    (st.note || []).forEach(function (t, i) { if (i) $('cost-note').appendChild(document.createElement('br')); $('cost-note').appendChild(document.createTextNode(t)); });
+    var go = $('go');
+    if (busy) { go.disabled = true; return; }
+    go.disabled = false;
+    if (!user) { go.textContent = 'Log in to ' + st.verb.charAt(0).toLowerCase() + st.verb.slice(1); return; }
+    if (st.block) { go.textContent = st.block; return; }
+    go.textContent = (credits !== null && credits < st.cost) ? 'Buy credits (' + st.cost + ' GNS needed)' : st.verb + ' for ' + (st.approx ? 'about ' : '') + st.cost + ' GNS';
+  }
+  $('go').addEventListener('click', function () {
+    if (!user) { location.href = 'login.html'; return; }
+    if (busy || !H[active]) return;
+    H[active].run();
+  });
+
+  /* ---------- service picker ---------- */
+  function selectService(id, scroll) {
+    if (!SVC[id]) id = 'shot';
+    active = id;
+    var s = SVC[id];
+    document.querySelectorAll('[data-s]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-s') === id)); });
+    document.querySelectorAll('[data-ws]').forEach(function (w) { w.classList.toggle('hidden', w.getAttribute('data-ws') !== (s.live ? id : 'soon')); });
+    $('ws-name').textContent = s.name;
+    $('ws-line').textContent = s.live ? s.line : 'Coming soon.';
+    $('ws-rule-box').classList.toggle('hidden', !s.live);
+    $('ws-rule').textContent = s.rule || '';
+    $('mk-h').textContent = s.live ? s.make : 'Coming soon';
+    if (!s.live) { $('soon-name').textContent = s.name; $('soon-line').textContent = s.line; }
+    try {
+      var q = new URLSearchParams(location.search); q.set('s', id);
+      history.replaceState(null, '', location.pathname + '?' + q.toString());
+    } catch (e) {}
+    if (!busy) {
+      $('gate').classList.toggle('v916', id === 'shot' && aspect() === '9:16');
+      if (s.live) gateSay(s.idleT, s.idle, false); else gateSay('Coming soon', s.name + ' is not ready yet.', false);
+      setMsg($('g-msg'), '');
+    }
+    refresh();
+    if (scroll) $('ws').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+  document.querySelectorAll('[data-s]').forEach(function (b) {
+    b.addEventListener('click', function () { selectService(b.getAttribute('data-s'), true); });
+  });
+  LIVE.forEach(function (id) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = SVC[id].name;
+    b.addEventListener('click', function () { selectService(id, true); });
+    $('soon-live').appendChild(b);
+  });
+
+  /* ---------- photos and files ---------- */
+  function loadImage(f) {
+    return new Promise(function (ok, no) {
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return no(new Error('Use a JPG, PNG or WebP photo.'));
+      var img = new Image(), u = URL.createObjectURL(f);
+      img.onload = function () { if (img.width < 200 || img.height < 200) return no(new Error('This photo is too small. Use one at least 300 pixels wide.')); ok(img); };
+      img.onerror = function () { no(new Error('This photo could not be read. Try another one.')); };
+      img.src = u;
+    });
+  }
+  function draw(img, w, h, crop) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (crop) { var r = w / h; if (sw / sh > r) { sw = sh * r; sx = (img.width - sw) / 2; } else { sh = sw / r; sy = (img.height - sh) / 2; } }
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+  function personData(img) { var s = Math.min(1, 1024 / Math.max(img.width, img.height)); return draw(img, Math.round(img.width * s), Math.round(img.height * s), false); }
+  function placeData() { return aspect() === '9:16' ? draw(placeImg, 720, 1280, true) : draw(placeImg, 1280, 720, true); }
+
+  /* length of a video or audio file (or URL), read in the browser */
+  function readMedia(src, kind) {
+    return new Promise(function (ok, no) {
+      var el = document.createElement(kind); el.preload = 'metadata'; el.muted = true;
+      if (kind === 'video') el.playsInline = true;
+      var bad = kind === 'audio' ? 'This song could not be read. Try an MP3 file.' : 'This video could not be read. Try an MP4 file.';
+      var to = setTimeout(function () { no(new Error(bad)); }, 30000);
+      el.onloadedmetadata = function () {
+        clearTimeout(to);
+        var s = el.duration;
+        if (!isFinite(s) || s <= 0) return no(new Error(bad));
+        ok({ seconds: s, el: el });
+      };
+      el.onerror = function () { clearTimeout(to); no(new Error(bad)); };
+      el.src = typeof src === 'string' ? src : URL.createObjectURL(src);
+    });
+  }
+  async function pickVideo(f, max, mb) {
+    if (!/^video\//.test(f.type)) throw new Error('Use an MP4, MOV or WebM video.');
+    if (f.size > mb * 1024 * 1024) throw new Error('Your video must be under ' + mb + ' MB.');
+    var m = await readMedia(f, 'video');
+    if (m.seconds > max + 0.4) throw new Error('Your video is ' + Math.round(m.seconds) + ' seconds. Use a video of ' + max + ' seconds or less.');
+    return { file: f, seconds: m.seconds, url: null, el: m.el };
+  }
+
+  var EMPTY = {};
+  document.querySelectorAll('.slot[data-input]').forEach(function (s) {
+    EMPTY[s.id] = s.innerHTML;
+    s.addEventListener('click', function () { if (!s.classList.contains('has') && !busy) $(s.getAttribute('data-input')).click(); });
+    s.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !s.classList.contains('has') && !busy) { e.preventDefault(); $(s.getAttribute('data-input')).click(); } });
+  });
+  function fillSlot(slot, media, caption, onRemove) {
+    slot.classList.add('has'); slot.innerHTML = ''; slot.appendChild(media);
+    var cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = caption; slot.appendChild(cap);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'Remove';
+    x.addEventListener('click', function (ev) { ev.stopPropagation(); if (!busy) { onRemove(); slot.focus(); } }); slot.appendChild(x);
+  }
+  function clearSlot(id) { var s = $(id); s.classList.remove('has'); s.innerHTML = EMPTY[id]; }
+  function imgEl(src) { var i = new Image(); i.src = src; i.alt = ''; return i; }
+  function vidEl(v) { var el = v.el || document.createElement('video'); el.muted = true; el.playsInline = true; el.loop = true; if (!el.src) el.src = URL.createObjectURL(v.file); el.currentTime = Math.min(1, v.seconds / 2); el.play().catch(function () {}); return el; }
+  function onFile(inputId, fn) {
+    $(inputId).addEventListener('change', async function () {
+      var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+      setMsg($('g-msg'), '');
+      try { await fn(f); } catch (e) { setMsg($('g-msg'), e.message, 'err'); }
+      refresh();
+    });
+  }
+
+  /* the user's file goes straight from the browser to storage */
+  async function putOnline(media) {
+    if (media.url) return media.url;
+    var d = await api('/api/upload', { name: media.file.name || 'video.mp4', size: media.file.size });
+    var put = await fetch(d.url, { method: 'PUT', body: media.file });
+    if (!put.ok) throw new Error('Your file could not be uploaded. Check your connection and try again.');
+    var t0 = Date.now();
+    while (Date.now() - t0 < 5 * 60 * 1000) {
+      await new Promise(function (r) { setTimeout(r, 2500); });
+      var s = await (await fetch('/api/upload?id=' + encodeURIComponent(d.id))).json().catch(function () { return {}; });
+      if (s.status === 'ready' && s.url) { media.url = s.url; return s.url; }
+      if (s.status === 'failed') throw new Error('Your file could not be read. Try an MP4 video or an MP3 song.');
+    }
+    throw new Error('Your upload is taking too long. Try again.');
+  }
+  function putVideoOnline() { return putOnline(vid); }
+
+  /* ---------- the monitor ---------- */
+  function gateSay(title, text, isBusy) {
+    var g = $('gate'); g.classList.toggle('busy', !!isBusy);
+    var v = g.querySelector('video'); if (v) v.remove();
+    $('say').classList.remove('hidden'); $('say').innerHTML = '<b></b><span></span>';
+    $('say').querySelector('b').textContent = title; $('say').querySelector('span').textContent = text;
+    $('out-actions').classList.add('hidden');
+  }
+  function gateShow(shot) {
+    var g = $('gate'); g.classList.remove('busy');
+    if (shot.aspect === '9:16' || shot.aspect === '16:9') g.classList.toggle('v916', shot.aspect === '9:16'); else g.classList.remove('v916');
+    $('say').classList.add('hidden');
+    var v = g.querySelector('video'); if (!v) { v = document.createElement('video'); v.controls = true; v.loop = true; v.playsInline = true; g.appendChild(v); }
+    v.src = shot.url; v.muted = true; v.play().catch(function () {});
+    $('dl').href = shot.url; $('out-actions').classList.remove('hidden'); current = shot;
+    $('tolib').disabled = false; $('tolib').textContent = 'Save to Library';
+  }
+  function busyGo(t) { $('go').innerHTML = SPIN; $('go').appendChild(document.createTextNode(t)); }
+
+  /* =====================================================================
+     1. CREATE A SHOT (unchanged behaviour: /api/scenewrite, /api/scene)
+     ===================================================================== */
+  function mode() { return vid ? (person ? 'swap' : 'needperson') : person ? (placeImg ? 'personplace' : 'person') : placeImg ? 'place' : 'text'; }
+  function shotCost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : (m === 'person' || m === 'personplace') ? 6 : 2; }
+  var MODES = {
+    text:        ['A 5-second shot made from your words.', '5-second shot'],
+    place:       ['Your photo comes to life as a 5-second shot. It is cropped to the format you chose.', '5-second shot from your photo'],
+    person:      ['A 5-second shot that keeps the face of the person in your photo.', '5-second shot with your person'],
+    personplace: ['A 5-second shot of your person in the place from your photo.', '5-second shot, your person in your place'],
+    swap:        ['Your person replaces the person in your video. Movement, place and light stay the same. 1 GNS per second.', 'person put into your video'],
+    needperson:  ['Now add the person you want to put into this video.', 'person put into your video']
+  };
+  H.shot = {
+    state: function () {
+      var m = mode(), c = shotCost();
+      $('mode').innerHTML = '<b></b> <span></span>';
+      $('mode').querySelector('b').textContent = { text: 'Text to video.', place: 'Photo to video.', person: 'Starring your person.', personplace: 'Your person, your place.', swap: 'Put a person into your video.', needperson: 'One more step.' }[m];
+      $('mode').querySelector('span').textContent = MODES[m][0];
+      $('consent-box').classList.toggle('hidden', !(person || vid));
+      $('prompt').placeholder = m === 'swap' || m === 'needperson' ? 'Optional. e.g. Keep the outfit from the photo, natural expression.' : 'e.g. A young woman walks through a white Andalusian alley at sunset, orange light on the walls, slow camera dolly behind her';
+      return { cost: c, verb: 'Make this shot', block: m === 'needperson' ? 'Add the person first' : null,
+        note: [m === 'swap' || m === 'needperson' ? Math.ceil(vid.seconds) + ' s video, ' + MODES[m][1] : MODES[m][1], 'Not charged if the engine fails'] };
+    },
+    run: async function () {
+      var m = mode(), c = shotCost();
+      if (m === 'needperson') { setMsg($('g-msg'), 'Add a photo of the person to put into your video.', 'err'); $('slot-person').focus(); return; }
+      if (!enough(c)) return;
+      var prompt = $('prompt').value.trim();
+      if (m !== 'swap' && prompt.length < 8) {
+        if ($('idea').value.trim()) setMsg($('g-msg'), 'Press "Let the AI director write it", or write the shot description yourself.', 'err');
+        else setMsg($('g-msg'), 'Describe your shot first.', 'err');
+        $('prompt').focus(); return;
+      }
+      if ((person || vid) && !$('consent').checked) { setMsg($('g-msg'), 'Please tick the box to confirm you may use this photo.', 'err'); $('consent').focus(); return; }
+      busy = true; refresh(); setMsg($('g-msg'), '');
+      var body = { prompt: prompt, aspect: aspect() };
+      try {
+        if (person) { body.face = person; body.consent = true; }
+        if (vid) {
+          busyGo('Uploading your video');
+          body.video = await putVideoOnline(); body.seconds = Math.ceil(vid.seconds); body.consent = true;
+        } else if (placeImg) body.place = placeData();
+        busyGo('Sending');
+        var d = await api('/api/scene', body);
+        var title = $('prompt').dataset.title || (m === 'swap' ? 'Person in my video' : prompt.slice(0, 40));
+        var job = { taskId: d.taskId, title: title, prompt: prompt, aspect: m === 'swap' ? 'video' : aspect(), at: Date.now() };
+        localStorage.setItem('md_pending_scene', JSON.stringify(job));
+        track(job, m === 'swap' ? 'Your person is being put into your video. This can take 3 to 10 minutes. You can stay on this page.' : null);
+      } catch (e) { busy = false; refresh(); showErr(e); }
+    }
+  };
 
   /* format: Short or Long */
-  (function () {
-    var f = new URLSearchParams(location.search).get('f');
-    if (f === 'short') setFmt('9:16');
-  })();
   function setFmt(v) {
     $('fmt').querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === v)); });
-    $('gate').classList.toggle('v916', v === '9:16');
+    if (active === 'shot' && !busy) $('gate').classList.toggle('v916', v === '9:16');
     if (placeImg) showPlace();
   }
   $('fmt').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b && !busy) setFmt(b.getAttribute('data-v')); });
@@ -321,7 +860,7 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     if (!user) { location.href = 'login.html'; return; }
     var idea = $('idea').value.trim();
     if (!idea) { setMsg($('w-msg'), 'Write your idea or pick a line of your song first.', 'err'); $('idea').focus(); return; }
-    var btn = this; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Writing';
+    var btn = this; btn.disabled = true; btn.innerHTML = SPIN + 'Writing';
     setMsg($('w-msg'), 'About 5 seconds.');
     try {
       var d = await api('/api/scenewrite', { idea: idea, face: !!person, place: !!placeImg });
@@ -331,150 +870,34 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     btn.disabled = false; btn.innerHTML = '&#10022; Let the AI director write it (free)';
   });
 
-  /* attachments */
-  function loadImage(f) {
-    return new Promise(function (ok, no) {
-      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return no(new Error('Use a JPG, PNG or WebP photo.'));
-      var img = new Image(), u = URL.createObjectURL(f);
-      img.onload = function () { if (img.width < 200 || img.height < 200) return no(new Error('This photo is too small. Use one at least 300 pixels wide.')); ok(img); };
-      img.onerror = function () { no(new Error('This photo could not be read. Try another one.')); };
-      img.src = u;
-    });
-  }
-  function draw(img, w, h, crop) {
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var sx = 0, sy = 0, sw = img.width, sh = img.height;
-    if (crop) { var r = w / h; if (sw / sh > r) { sw = sh * r; sx = (img.width - sw) / 2; } else { sh = sw / r; sy = (img.height - sh) / 2; } }
-    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-    return c.toDataURL('image/jpeg', 0.86);
-  }
-  function personData(img) { var s = Math.min(1, 1024 / Math.max(img.width, img.height)); return draw(img, Math.round(img.width * s), Math.round(img.height * s), false); }
-  function placeData() { return aspect() === '9:16' ? draw(placeImg, 720, 1280, true) : draw(placeImg, 1280, 720, true); }
-
-  function fillSlot(slot, media, caption, onRemove) {
-    slot.classList.add('has'); slot.innerHTML = ''; slot.appendChild(media);
-    var cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = caption; slot.appendChild(cap);
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = 'Remove';
-    x.addEventListener('click', function (ev) { ev.stopPropagation(); if (!busy) onRemove(); }); slot.appendChild(x);
-  }
-  var EMPTY = { person: $('slot-person').innerHTML, place: $('slot-place').innerHTML };
-  function clearSlot(id) { var s = $('slot-' + id); s.classList.remove('has'); s.innerHTML = EMPTY[id]; }
-  function showPlace() { var i = new Image(); i.src = placeData(); i.alt = ''; fillSlot($('slot-place'), i, 'Place photo, cropped to ' + aspect(), function () { placeImg = null; clearSlot('place'); refresh(); }); }
-
-  ['person', 'place'].forEach(function (id) {
-    var s = $('slot-' + id);
-    s.addEventListener('click', function () { if (!s.classList.contains('has') && !busy) $('f-' + id).click(); });
-    s.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !s.classList.contains('has')) { e.preventDefault(); $('f-' + id).click(); } });
+  function showPlace() { fillSlot($('slot-place'), imgEl(placeData()), 'Place photo, cropped to ' + aspect(), function () { placeImg = null; clearSlot('slot-place'); refresh(); }); }
+  onFile('f-person', async function (f) {
+    var img = await loadImage(f); person = personData(img);
+    fillSlot($('slot-person'), imgEl(person), 'Person', function () { person = null; clearSlot('slot-person'); refresh(); });
+    $('consent').checked = false;
   });
-  $('f-person').addEventListener('change', async function () {
-    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
-    try {
-      var img = await loadImage(f); person = personData(img);
-      var i = new Image(); i.src = person; i.alt = '';
-      fillSlot($('slot-person'), i, 'Person', function () { person = null; clearSlot('person'); refresh(); });
-      $('consent').checked = false; setMsg($('g-msg'), ''); refresh();
-    } catch (e) { setMsg($('g-msg'), e.message, 'err'); }
-  });
-  $('f-place').addEventListener('change', async function () {
-    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
-    setMsg($('g-msg'), '');
+  onFile('f-place', async function (f) {
     if (/^video\//.test(f.type)) {
-      if (f.size > 200 * 1024 * 1024) { setMsg($('g-msg'), 'Your video must be under 200 MB.', 'err'); return; }
-      var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata';
-      var u = URL.createObjectURL(f);
-      v.onloadedmetadata = function () {
-        var sec = v.duration;
-        if (!isFinite(sec) || sec <= 0) { setMsg($('g-msg'), 'This video could not be read. Try an MP4 file.', 'err'); return; }
-        if (sec > MAXV + 0.4) { setMsg($('g-msg'), 'Your video is ' + Math.round(sec) + ' seconds. Use a video of ' + MAXV + ' seconds or less.', 'err'); return; }
-        placeImg = null; vid = { file: f, seconds: sec, url: null };
-        v.currentTime = Math.min(1, sec / 2); v.loop = true;
-        fillSlot($('slot-place'), v, 'Your video, ' + Math.ceil(sec) + ' s', function () { vid = null; clearSlot('place'); refresh(); });
-        v.play().catch(function () {});
-        $('consent').checked = false; refresh();
-      };
-      v.onerror = function () { setMsg($('g-msg'), 'This video could not be read. Try an MP4 file.', 'err'); };
-      v.src = u; return;
+      if (f.size > 200 * 1024 * 1024) throw new Error('Your video must be under 200 MB.');
+      var v = await pickVideo(f, MAXV, 200);
+      placeImg = null; vid = v;
+      fillSlot($('slot-place'), vidEl(v), 'Your video, ' + Math.ceil(v.seconds) + ' s', function () { vid = null; clearSlot('slot-place'); refresh(); });
+      $('consent').checked = false; return;
     }
-    try { placeImg = await loadImage(f); vid = null; showPlace(); refresh(); }
-    catch (e) { setMsg($('g-msg'), e.message, 'err'); }
-  });
-
-  /* the user's video goes straight from the browser to storage */
-  async function putVideoOnline() {
-    if (vid.url) return vid.url;
-    var d = await api('/api/upload', { name: vid.file.name || 'video.mp4', size: vid.file.size });
-    var put = await fetch(d.url, { method: 'PUT', body: vid.file });
-    if (!put.ok) throw new Error('Your video could not be uploaded. Check your connection and try again.');
-    var t0 = Date.now();
-    while (Date.now() - t0 < 5 * 60 * 1000) {
-      await new Promise(function (r) { setTimeout(r, 2500); });
-      var s = await (await fetch('/api/upload?id=' + encodeURIComponent(d.id))).json().catch(function () { return {}; });
-      if (s.status === 'ready' && s.url) { vid.url = s.url; return s.url; }
-      if (s.status === 'failed') throw new Error('Your video could not be read. Try an MP4 file.');
-    }
-    throw new Error('Your video upload is taking too long. Try again.');
-  }
-
-  /* make the shot */
-  function gateSay(title, text, isBusy) {
-    var g = $('gate'); g.classList.toggle('busy', !!isBusy);
-    var v = g.querySelector('video'); if (v) v.remove();
-    $('say').classList.remove('hidden'); $('say').innerHTML = '<b></b><span></span>';
-    $('say').querySelector('b').textContent = title; $('say').querySelector('span').textContent = text;
-    $('out-actions').classList.add('hidden');
-  }
-  function gateShow(shot) {
-    var g = $('gate'); g.classList.remove('busy'); if (shot.aspect !== 'video') g.classList.toggle('v916', shot.aspect === '9:16');
-    $('say').classList.add('hidden');
-    var v = g.querySelector('video'); if (!v) { v = document.createElement('video'); v.controls = true; v.loop = true; v.playsInline = true; g.appendChild(v); }
-    v.src = shot.url; v.muted = true; v.play().catch(function () {});
-    $('dl').href = shot.url; $('out-actions').classList.remove('hidden'); current = shot;
-  }
-
-  $('go').addEventListener('click', async function () {
-    if (!user) { location.href = 'login.html'; return; }
-    var m = mode(), c = cost();
-    if (m === 'needperson') { setMsg($('g-msg'), 'Add a photo of the person to put into your video.', 'err'); $('slot-person').focus(); return; }
-    if (credits !== null && credits < c) { location.href = 'pricing.html'; return; }
-    var prompt = $('prompt').value.trim();
-    if (m !== 'swap' && prompt.length < 8) {
-      if ($('idea').value.trim()) setMsg($('g-msg'), 'Press "Let the AI director write it", or write the shot description yourself.', 'err');
-      else setMsg($('g-msg'), 'Describe your shot first.', 'err');
-      $('prompt').focus(); return;
-    }
-    if ((person || vid) && !$('consent').checked) { setMsg($('g-msg'), 'Please tick the box to confirm you may use this photo.', 'err'); $('consent').focus(); return; }
-    busy = true; refresh(); setMsg($('g-msg'), '');
-    var body = { prompt: prompt, aspect: aspect() };
-    try {
-      if (person) { body.face = person; body.consent = true; }
-      if (vid) {
-        $('go').innerHTML = '<span class="spin"></span> Uploading your video';
-        body.video = await putVideoOnline(); body.seconds = Math.ceil(vid.seconds); body.consent = true;
-      } else if (placeImg) body.place = placeData();
-      $('go').innerHTML = '<span class="spin"></span> Sending';
-      var d = await api('/api/scene', body);
-      var title = $('prompt').dataset.title || (m === 'swap' ? 'Person in my video' : prompt.slice(0, 40));
-      var job = { taskId: d.taskId, title: title, prompt: prompt, aspect: m === 'swap' ? 'video' : aspect(), at: Date.now() };
-      localStorage.setItem('md_pending_scene', JSON.stringify(job));
-      track(job, m === 'swap' ? 'Your person is being put into your video. This can take 3 to 10 minutes. You can stay on this page.' : null);
-    } catch (e) {
-      busy = false; refresh();
-      if (e.code === 402) { setMsg($('g-msg'), 'Not enough credits. ', 'err'); var a = document.createElement('a'); a.href = 'pricing.html'; a.textContent = 'Buy credits'; $('g-msg').appendChild(a); }
-      else setMsg($('g-msg'), e.message, 'err');
-    }
+    placeImg = await loadImage(f); vid = null; showPlace();
   });
 
   function track(job, note) {
-    busy = true; refresh(); $('go').innerHTML = '<span class="spin"></span> Making your shot';
-    gateSay('FILMING', note || 'Your shot is being made. It usually takes 1 to 3 minutes. You can stay on this page.', true);
+    busy = true; refresh(); busyGo('Making your shot');
+    gateSay('Filming', note || 'Your shot is being made. It usually takes 1 to 3 minutes. You can stay on this page.', true);
     var tries = 0;
     (function poll() {
       tries++;
       fetch('/api/video?id=' + encodeURIComponent(job.taskId)).then(function (r) { return r.json(); }).then(function (d) {
         if (d.status === 'completed' && d.videoUrl) {
           localStorage.removeItem('md_pending_scene');
-          var shot = { title: job.title, prompt: job.prompt, aspect: job.aspect, url: d.videoUrl, at: Date.now() };
-          var l = mine(); l.unshift(shot); localStorage.setItem('md_shots', JSON.stringify(l.slice(0, 30)));
+          var shot = { tool: 'shot', title: job.title, prompt: job.prompt, aspect: job.aspect, url: d.videoUrl, at: Date.now() };
+          saveShot(shot);
           busy = false; refresh(); gateShow(shot); renderShots();
           setMsg($('g-msg'), 'Your shot is ready. Like it? Save it to your Library and make the next one.', 'ok');
           return;
@@ -483,7 +906,7 @@ footer{border-top:1px solid var(--line);margin-top:40px}
           localStorage.removeItem('md_pending_scene');
           if (typeof d.balance === 'number') window.dispatchEvent(new CustomEvent('creditsUpdated', { detail: { credits: d.balance } }));
           busy = false; refresh();
-          gateSay('NOT MADE', 'The video engine could not make this shot. Try different words.', false);
+          gateSay('Not made', 'The video engine could not make this shot. Try different words.', false);
           setMsg($('g-msg'), d.refunded ? 'The engine failed, so your ' + d.refunded + ' GNS were returned.' : 'The engine failed. Try different words, or contact us if credits were taken.', 'err');
           return;
         }
@@ -493,13 +916,342 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     })();
   }
 
-  /* shots on this device */
+  /* =====================================================================
+     shared for the new tools: POST /api/vtool, then poll GET /api/vtool?id=
+     ===================================================================== */
+  var VT_MAX_AGE = 2 * 60 * 60 * 1000;
+  async function startTool(body, title, tool) {
+    busyGo('Sending');
+    var d = await api('/api/vtool', body);
+    var job = { jobId: d.jobId, tool: tool || body.tool, title: title, at: Date.now() };
+    localStorage.setItem('md_pending_vtool', JSON.stringify(job));
+    trackTool(job);
+  }
+  function trackTool(job) {
+    var s = SVC[job.tool] || SVC.faceswap;
+    busy = true; refresh(); busyGo(s.working || 'Making the video');
+    gateSay('Working', s.wait, true);
+    (function poll() {
+      if (Date.now() - job.at > VT_MAX_AGE) {
+        localStorage.removeItem('md_pending_vtool'); busy = false; refresh();
+        gateSay('Still not ready', 'This video took more than 2 hours.', false);
+        setMsg($('g-msg'), 'This video took more than 2 hours, so we stopped waiting for it. Contact us if credits were taken.', 'err'); return;
+      }
+      fetch('/api/vtool?id=' + encodeURIComponent(job.jobId)).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.status === 'completed' && d.videoUrl) {
+          localStorage.removeItem('md_pending_vtool');
+          var shot = { tool: job.tool, title: job.title, aspect: 'video', url: d.videoUrl, at: Date.now() };
+          saveShot(shot);
+          busy = false; refresh(); gateShow(shot); renderShots();
+          setMsg($('g-msg'), 'Your video is ready. Download it or save it to your Library.', 'ok');
+          return;
+        }
+        if (d.status === 'failed') {
+          localStorage.removeItem('md_pending_vtool');
+          if (typeof d.balance === 'number') window.dispatchEvent(new CustomEvent('creditsUpdated', { detail: { credits: d.balance } }));
+          busy = false; refresh();
+          gateSay('Not made', d.note || 'The video engine could not make this video. Try a clearer photo or a different video.', false);
+          setMsg($('g-msg'), d.refunded ? 'The engine failed, so your ' + d.refunded + ' GNS were returned.' : 'The engine failed. Contact us if credits were taken.', 'err');
+          return;
+        }
+        var t = s.wait;
+        var steps = Number(d.steps) || 0, step = Number(d.step) || 0;
+        if (steps > 1) t = (job.tool === 'faceswap' ? 'Face ' : 'Step ') + Math.max(1, Math.min(steps, step || 1)) + ' of ' + steps + '. ' + t;
+        if (d.note) t += ' ' + d.note;
+        if (d.status) { var sp = $('say').querySelector('span'); if (sp) sp.textContent = t; }
+        setTimeout(poll, 5000);
+      }).catch(function () { setTimeout(poll, 8000); });
+    })();
+  }
+  function needConsent(id) {
+    if ($(id).checked) return true;
+    setMsg($('g-msg'), 'Please tick the box to confirm you may use these faces.', 'err'); $(id).focus(); return false;
+  }
+
+  /* =====================================================================
+     2. SWAP FACES  {tool:'faceswap', video, seconds, faces:[{image,index}], consent}
+     ===================================================================== */
+  var fs = { video: null, faces: [] };
+  var FS_MAX = 60, FS_RANKS = ['Largest face', '2nd largest', '3rd largest'];
+  function fsPer() { return fs.video ? Math.max(3, Math.ceil(fs.video.seconds / 3)) : 3; }
+  onFile('f-fs-video', async function (f) {
+    var v = await pickVideo(f, FS_MAX, 200); fs.video = v;
+    fillSlot($('slot-fs-video'), vidEl(v), 'Your video, ' + secs(v.seconds), function () { fs.video = null; clearSlot('slot-fs-video'); refresh(); });
+  });
+  $('fs-add').addEventListener('click', function () { if (!busy && fs.faces.length < 3) $('f-fs-face').click(); });
+  onFile('f-fs-face', async function (f) {
+    var img = await loadImage(f);
+    var used = fs.faces.map(function (x) { return x.index; });
+    var idx = [0, 1, 2].filter(function (i) { return used.indexOf(i) < 0; })[0];
+    fs.faces.push({ image: personData(img), index: idx });
+    $('consent-fs').checked = false; renderFaces();
+  });
+  function renderFaces() {
+    var box = $('fs-faces'); box.innerHTML = '';
+    fs.faces.forEach(function (fc, n) {
+      var row = document.createElement('div'); row.className = 'facerow';
+      var sid = 'fs-sel-' + n;
+      row.innerHTML = '<img alt=""/><div><label></label><select></select></div><button class="btn btn-ghost btn-sm x" type="button">Remove</button>';
+      row.querySelector('img').src = fc.image;
+      row.querySelector('label').textContent = 'Photo ' + (n + 1) + ' replaces'; row.querySelector('label').htmlFor = sid;
+      var sel = row.querySelector('select'); sel.id = sid;
+      FS_RANKS.forEach(function (r, i) {
+        var o = document.createElement('option'); o.value = String(i); o.textContent = r + ' in the video';
+        o.disabled = fs.faces.some(function (other, k) { return k !== n && other.index === i; });
+        sel.appendChild(o);
+      });
+      sel.value = String(fc.index);
+      sel.addEventListener('change', function () { fc.index = Number(sel.value); renderFaces(); $('fs-sel-' + n).focus(); });
+      row.querySelector('.x').addEventListener('click', function () { if (busy) return; fs.faces.splice(n, 1); renderFaces(); $('fs-add').focus(); });
+      box.appendChild(row);
+    });
+    $('fs-add').classList.toggle('hidden', fs.faces.length >= 3);
+    $('fs-add').lastChild.textContent = fs.faces.length ? ' Add another face photo' : ' Add a face photo';
+    refresh();
+  }
+  H.faceswap = {
+    state: function () {
+      var n = Math.max(1, fs.faces.length), per = fsPer();
+      var note = fs.video ? [secs(fs.video.seconds) + ' video: ' + per + ' GNS per face', fs.faces.length + (fs.faces.length === 1 ? ' face' : ' faces') + '. Not charged if the engine fails'] : ['3 GNS per face for a video up to 9 s', 'Add your video to see the exact price'];
+      return { cost: per * n, verb: 'Swap the faces', note: note,
+        block: !fs.video ? 'Add your video first' : !fs.faces.length ? 'Add a face photo' : null };
+    },
+    run: async function () {
+      if (!fs.video) { setMsg($('g-msg'), 'Add the video you want to change.', 'err'); $('slot-fs-video').focus(); return; }
+      if (!fs.faces.length) { setMsg($('g-msg'), 'Add at least one face photo.', 'err'); $('fs-add').focus(); return; }
+      var idx = fs.faces.map(function (x) { return x.index; });
+      if (idx.some(function (v, i) { return idx.indexOf(v) !== i; })) { setMsg($('g-msg'), 'Two photos replace the same face. Choose a different face for each photo.', 'err'); return; }
+      var c = fsPer() * fs.faces.length;
+      if (!enough(c)) return;
+      if (!needConsent('consent-fs')) return;
+      busy = true; refresh(); setMsg($('g-msg'), '');
+      try {
+        busyGo('Uploading your video');
+        var url = await putOnline(fs.video);
+        await startTool({ tool: 'faceswap', video: url, seconds: round2(fs.video.seconds), faces: fs.faces.map(function (x) { return { image: x.image, index: x.index }; }), consent: true },
+          'Face swap, ' + fs.faces.length + (fs.faces.length === 1 ? ' face' : ' faces'));
+      } catch (e) { busy = false; refresh(); showErr(e); }
+    }
+  };
+
+  /* =====================================================================
+     3. COPY THE MOVES  {tool:'motion', video, seconds, image, consent}
+     ===================================================================== */
+  var mo = { video: null, image: null };
+  onFile('f-mo-video', async function (f) {
+    var v = await pickVideo(f, 30, 200); mo.video = v;
+    fillSlot($('slot-mo-video'), vidEl(v), 'The moves, ' + secs(v.seconds), function () { mo.video = null; clearSlot('slot-mo-video'); refresh(); });
+  });
+  onFile('f-mo-photo', async function (f) {
+    var img = await loadImage(f); mo.image = personData(img);
+    fillSlot($('slot-mo-photo'), imgEl(mo.image), 'The character', function () { mo.image = null; clearSlot('slot-mo-photo'); refresh(); });
+    $('consent-mo').checked = false;
+  });
+  H.motion = {
+    state: function () {
+      var c = mo.video ? Math.max(5, Math.ceil(mo.video.seconds)) : 5;
+      return { cost: c, verb: 'Copy the moves',
+        note: mo.video ? [secs(mo.video.seconds) + ' of moves, 1 GNS a second', 'Not charged if the engine fails'] : ['5 GNS for a video up to 5 s', 'Add your video to see the exact price'],
+        block: !mo.video ? 'Add the video with the moves' : !mo.image ? 'Add a photo of the character' : null };
+    },
+    run: async function () {
+      if (!mo.video) { setMsg($('g-msg'), 'Add a video of someone dancing or talking.', 'err'); $('slot-mo-video').focus(); return; }
+      if (!mo.image) { setMsg($('g-msg'), 'Add a photo of the character who copies the moves.', 'err'); $('slot-mo-photo').focus(); return; }
+      if (!enough(Math.max(5, Math.ceil(mo.video.seconds)))) return;
+      if (!needConsent('consent-mo')) return;
+      busy = true; refresh(); setMsg($('g-msg'), '');
+      try {
+        busyGo('Uploading your video');
+        var url = await putOnline(mo.video);
+        await startTool({ tool: 'motion', video: url, seconds: round2(mo.video.seconds), image: mo.image, consent: true }, 'Copied moves');
+      } catch (e) { busy = false; refresh(); showErr(e); }
+    }
+  };
+
+  /* =====================================================================
+     4. SING YOUR SONG  {tool:'lipsync', audio, seconds, image | video, consent}
+     ===================================================================== */
+  var LS_MAX = 180;
+  var ls = { song: null, image: null, video: null };
+  function lsCost(s) { return Math.max(3, Math.ceil(s / 2)); }
+  function setSong(song) {
+    ls.song = song;
+    $('ls-now').classList.toggle('hidden', !song);
+    $('ls-songs').querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', String(!!song && b.dataset.url === song.url)); });
+    if (song) {
+      $('ls-now-t').textContent = song.title || 'Your song';
+      $('ls-now-s').textContent = secs(song.seconds) + ', ' + lsCost(song.seconds) + ' GNS';
+      $('ls-now-a').src = song.url || URL.createObjectURL(song.file);
+    } else { $('ls-now-a').removeAttribute('src'); }
+    refresh();
+  }
+  function tooLong(s) { return new Error('This song is ' + secs(s) + '. Use a song of 3 minutes or less.'); }
+  (function () {
+    var songs = [];
+    try { songs = JSON.parse(localStorage.getItem('md_songs') || '[]').filter(function (s) { return s && s.url; }).slice(0, 12); } catch (e) {}
+    $('ls-songs-empty').classList.toggle('hidden', songs.length > 0);
+    songs.forEach(function (s) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.url = s.url; b.setAttribute('aria-pressed', 'false');
+      b.textContent = s.title || 'Untitled song'; b.title = s.title || '';
+      b.addEventListener('click', async function () {
+        if (busy) return;
+        setMsg($('g-msg'), ''); b.disabled = true;
+        try {
+          var m = await readMedia(s.url, 'audio');
+          if (m.seconds > LS_MAX + 0.4) throw tooLong(m.seconds);
+          setSong({ title: s.title, url: s.url, seconds: m.seconds });
+        } catch (e) { setMsg($('g-msg'), e.message === 'This song could not be read. Try an MP3 file.' ? 'This song link has expired. Download it in the Song studio and upload it here.' : e.message, 'err'); }
+        b.disabled = false;
+      });
+      $('ls-songs').appendChild(b);
+    });
+  })();
+  $('ls-upload').addEventListener('click', function () { if (!busy) $('f-ls-audio').click(); });
+  $('ls-clear').addEventListener('click', function () { if (!busy) { setSong(null); $('ls-upload').focus(); } });
+  onFile('f-ls-audio', async function (f) {
+    if (!/^audio\//.test(f.type) && !/\.(mp3|wav|m4a)$/i.test(f.name)) throw new Error('Use an MP3, WAV or M4A song.');
+    if (f.size > 100 * 1024 * 1024) throw new Error('Your song must be under 100 MB.');
+    var m = await readMedia(f, 'audio');
+    if (m.seconds > LS_MAX + 0.4) throw tooLong(m.seconds);
+    setSong({ title: f.name.replace(/\.[^.]+$/, ''), file: f, url: null, seconds: m.seconds });
+  });
+  onFile('f-ls-photo', async function (f) {
+    var img = await loadImage(f); ls.image = personData(img);
+    if (ls.video) { ls.video = null; clearSlot('slot-ls-video'); }
+    fillSlot($('slot-ls-photo'), imgEl(ls.image), 'The singer', function () { ls.image = null; clearSlot('slot-ls-photo'); refresh(); });
+    $('consent-ls').checked = false;
+  });
+  onFile('f-ls-video', async function (f) {
+    var v = await pickVideo(f, LS_MAX, 200); ls.video = v;
+    if (ls.image) { ls.image = null; clearSlot('slot-ls-photo'); }
+    fillSlot($('slot-ls-video'), vidEl(v), 'The singer, ' + secs(v.seconds), function () { ls.video = null; clearSlot('slot-ls-video'); refresh(); });
+    $('consent-ls').checked = false;
+  });
+  H.lipsync = {
+    state: function () {
+      var c = ls.song ? lsCost(ls.song.seconds) : 3;
+      return { cost: c, verb: 'Make them sing',
+        note: ls.song ? [secs(ls.song.seconds) + ' song, 1 GNS for every 2 s', 'Not charged if the engine fails'] : ['3 GNS for a song up to 6 s', 'Pick a song to see the exact price'],
+        block: !ls.song ? 'Pick a song first' : !(ls.image || ls.video) ? 'Add the singer' : null };
+    },
+    run: async function () {
+      if (!ls.song) { setMsg($('g-msg'), 'Pick one of your songs or upload one.', 'err'); $('ls-upload').focus(); return; }
+      if (!ls.image && !ls.video) { setMsg($('g-msg'), 'Add a photo or a video of the singer.', 'err'); $('slot-ls-photo').focus(); return; }
+      if (!enough(lsCost(ls.song.seconds))) return;
+      if (!needConsent('consent-ls')) return;
+      busy = true; refresh(); setMsg($('g-msg'), '');
+      try {
+        busyGo('Uploading your song');
+        var audio = await putOnline(ls.song);
+        var body = { tool: 'lipsync', audio: audio, seconds: round2(ls.song.seconds), consent: true };
+        if (ls.video) { busyGo('Uploading your video'); body.video = await putOnline(ls.video); }
+        else body.image = ls.image;
+        await startTool(body, ls.song.title || 'My song');
+      } catch (e) { busy = false; refresh(); showErr(e); }
+    }
+  };
+
+  /* =====================================================================
+     5. TALKING PRESENTER  /api/voiceover -> /api/video?id -> /api/vtool lipsync
+     ===================================================================== */
+  var VOICES = {
+    standard: [['Vivian', 'Vivian', 'warm, female'], ['Serena', 'Serena', 'soft, female'], ['Ryan', 'Ryan', 'clear, male'], ['Aiden', 'Aiden', 'young, male']],
+    premium: [['george', 'George', 'deep, male'], ['sarah', 'Sarah', 'bright, female']]
+  };
+  var pr = { q: 'standard', voice: { standard: 'Vivian', premium: 'george' }, image: null };
+  var ARABIC = /[؀-ۿ]/;
+  function prSeconds(n) { return n / 14; }   // about 14 characters a second of speech
+  function prCost() {
+    var n = $('pr-text').value.trim().length;
+    var voice = n ? Math.ceil(n / 1000) * (pr.q === 'premium' ? 3 : 1) : 1;
+    var video = Math.max(3, Math.ceil(prSeconds(n) / 2));
+    return { voice: voice, video: video, total: voice + video, n: n };
+  }
+  function renderVoices() {
+    document.querySelectorAll('#pr-q [data-q]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-q') === pr.q)); });
+    var box = $('pr-voices'); box.innerHTML = '';
+    VOICES[pr.q].forEach(function (v) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(pr.voice[pr.q] === v[0]));
+      b.textContent = v[1] + ' '; var sm = document.createElement('small'); sm.textContent = v[2]; b.appendChild(sm);
+      b.addEventListener('click', function () { pr.voice[pr.q] = v[0]; renderVoices(); box.querySelector('[aria-pressed="true"]').focus(); });
+      box.appendChild(b);
+    });
+    refresh();
+  }
+  $('pr-q').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-q]'); if (!b || busy) return;
+    if (b.getAttribute('data-q') === 'standard' && ARABIC.test($('pr-text').value)) { setMsg($('g-msg'), 'Arabic text needs the Premium voice.', 'err'); return; }
+    pr.q = b.getAttribute('data-q'); renderVoices();
+  });
+  $('pr-text').addEventListener('input', function () {
+    var n = this.value.length;
+    $('pr-count').textContent = n.toLocaleString() + ' / 1,500';
+    if (ARABIC.test(this.value) && pr.q !== 'premium') { pr.q = 'premium'; renderVoices(); setMsg($('g-msg'), 'Arabic text needs the Premium voice, so we switched to it.', 'ok'); }
+    refresh();
+  });
+  onFile('f-pr-photo', async function (f) {
+    var img = await loadImage(f); pr.image = personData(img);
+    fillSlot($('slot-pr-photo'), imgEl(pr.image), 'The presenter', function () { pr.image = null; clearSlot('slot-pr-photo'); refresh(); });
+    $('consent-pr').checked = false;
+  });
+  async function waitVoice(taskId) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < 6 * 60 * 1000) {
+      await new Promise(function (r) { setTimeout(r, 3000); });
+      var d = await fetch('/api/video?id=' + encodeURIComponent(taskId)).then(function (r) { return r.json(); }).catch(function () { return {}; });
+      var url = d.videoUrl || (d.outputs || [])[0];
+      if (d.status === 'completed' && url) return url;
+      if (d.status === 'failed') {
+        if (typeof d.balance === 'number') window.dispatchEvent(new CustomEvent('creditsUpdated', { detail: { credits: d.balance } }));
+        throw new Error(d.refunded ? 'The voice could not be recorded, so your ' + d.refunded + ' GNS were returned. Try a different voice or shorter text.' : 'The voice could not be recorded. Try a different voice or shorter text.');
+      }
+    }
+    throw new Error('The voice is taking too long. Try again in a few minutes.');
+  }
+  H.presenter = {
+    state: function () {
+      var c = prCost();
+      return { cost: c.total, approx: true, verb: 'Make the presenter',
+        note: ['Voice ' + c.voice + ' GNS + video about ' + c.video + ' GNS', c.n ? 'About ' + secs(prSeconds(c.n)) + ' of speech. Video charged for the real length' : 'Write the words to see the price'],
+        block: c.n < 10 ? 'Write what they say' : !pr.image ? 'Add a photo of the presenter' : null };
+    },
+    run: async function () {
+      var text = $('pr-text').value.trim();
+      if (text.length < 10) { setMsg($('g-msg'), 'Write at least one sentence for the presenter to say.', 'err'); $('pr-text').focus(); return; }
+      if (ARABIC.test(text) && pr.q !== 'premium') { pr.q = 'premium'; renderVoices(); }
+      if (!pr.image) { setMsg($('g-msg'), 'Add a photo of the presenter.', 'err'); $('slot-pr-photo').focus(); return; }
+      var c = prCost();
+      if (!enough(c.total)) return;
+      if (!needConsent('consent-pr')) return;
+      busy = true; refresh(); setMsg($('g-msg'), '');
+      try {
+        busyGo('Recording the voice');
+        gateSay('Recording', 'Recording the voice. Usually under a minute.', true);
+        var d = await api('/api/voiceover', { text: text, quality: pr.q, voice: pr.voice[pr.q], language: 'auto' });
+        var audio = await waitVoice(d.taskId);
+        busyGo('Measuring the voice');
+        var m = await readMedia(audio, 'audio');
+        if (m.seconds > LS_MAX + 0.4) throw new Error('The voice is ' + secs(m.seconds) + ' long. Use shorter text: 3 minutes is the most.');
+        await startTool({ tool: 'lipsync', image: pr.image, audio: audio, seconds: round2(m.seconds), consent: true }, text.slice(0, 40), 'presenter');
+      } catch (e) {
+        busy = false; refresh();
+        gateSay(SVC.presenter.idleT, SVC.presenter.idle, false);
+        if (e && e.code === 402) { setMsg($('g-msg'), 'Your voice is recorded, but you need more credits for the video. ', 'err'); var a = document.createElement('a'); a.href = 'pricing.html'; a.textContent = 'Buy credits'; $('g-msg').appendChild(a); }
+        else showErr(e);
+      }
+    }
+  };
+
+  /* =====================================================================
+     your videos (md_shots on this device)
+     ===================================================================== */
   function mine() { try { return JSON.parse(localStorage.getItem('md_shots') || '[]'); } catch (e) { return []; } }
+  function saveShot(shot) { var l = mine(); l.unshift(shot); localStorage.setItem('md_shots', JSON.stringify(l.slice(0, 30))); }
   async function toLibrary(shot, btn) {
     if (!window.MDLib) { alert('The Library is not available on this page.'); return; }
     var label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving';
     try {
-      var r = await fetch(shot.url); if (!r.ok) throw new Error('This shot link has expired.');
+      var r = await fetch(shot.url); if (!r.ok) throw new Error('This video link has expired.');
       var blob = await r.blob();
       await window.MDLib.add(new File([blob], (shot.title || 'shot').replace(/[^\w -]/g, '').slice(0, 40) + '.mp4', { type: 'video/mp4' }));
       btn.textContent = 'In Library';
@@ -510,16 +1262,21 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     $('shots-empty').classList.toggle('hidden', l.length > 0);
     l.forEach(function (s) {
       var el = document.createElement('div'); el.className = 'shot';
-      el.innerHTML = '<video preload="metadata" muted playsinline></video><div class="b"><b></b><div class="row">' +
+      el.innerHTML = '<video preload="metadata" muted playsinline></video><div class="b"><i></i><b></b><div class="row">' +
         '<button class="btn btn-ghost btn-sm" type="button" data-a="view">View</button>' +
         '<button class="btn btn-ghost btn-sm" type="button" data-a="lib">Library</button>' +
         '<button class="btn btn-ghost btn-sm" type="button" data-a="del" aria-label="Delete">&#10005;</button></div></div>';
       el.querySelector('video').src = s.url + '#t=0.5';
-      el.querySelector('b').textContent = s.title || 'Shot'; el.querySelector('b').title = s.prompt || '';
-      el.querySelector('[data-a=view]').addEventListener('click', function () { gateShow(s); $('gate').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      el.querySelector('i').textContent = (SVC[s.tool || 'shot'] || SVC.shot).name;
+      el.querySelector('b').textContent = s.title || 'Video'; el.querySelector('b').title = s.prompt || s.title || '';
+      el.querySelector('[data-a=view]').addEventListener('click', function () {
+        if (busy) { setMsg($('g-msg'), 'Wait for the current video to finish, then view this one.', 'err'); return; }
+        gateShow(s); $('gate').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      });
       el.querySelector('[data-a=lib]').addEventListener('click', function () { toLibrary(s, this); });
+      el.querySelector('[data-a=del]').setAttribute('aria-label', 'Delete ' + (s.title || 'video'));
       el.querySelector('[data-a=del]').addEventListener('click', function () {
-        if (!confirm('Delete this shot from your list?')) return;
+        if (!confirm('Delete this video from your list?')) return;
         localStorage.setItem('md_shots', JSON.stringify(mine().filter(function (x) { return x.url !== s.url; }))); renderShots();
       });
       box.appendChild(el);
@@ -527,7 +1284,19 @@ footer{border-top:1px solid var(--line);margin-top:40px}
   }
   $('tolib').addEventListener('click', function () { if (current) toLibrary(current, this); });
 
-  /* account */
+  /* ---------- the hero timecode ---------- */
+  (function () {
+    var t0 = Date.now(), el = $('tc');
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    function tick() {
+      var ms = Date.now() - t0, f = Math.floor(ms / 40) % 25, s = Math.floor(ms / 1000);
+      el.textContent = p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60) + ':' + p(f);
+    }
+    if (reduced) return;
+    setInterval(tick, 40);
+  })();
+
+  /* ---------- account ---------- */
   window.addEventListener('creditsUpdated', function (e) {
     credits = Number(e.detail.credits || 0);
     $('nav-balance').textContent = credits.toLocaleString() + ' GNS'; refresh();
@@ -540,13 +1309,26 @@ footer{border-top:1px solid var(--line);margin-top:40px}
     user = u;
     if (u) { $('nav-auth').textContent = 'Log out'; $('nav-balance').classList.remove('hidden'); }
     refresh();
+    var resumed = false;
     try {
       var j = JSON.parse(localStorage.getItem('md_pending_scene') || 'null');
-      if (j && j.taskId && u && Date.now() - j.at < 30 * 60 * 1000) track(j); else localStorage.removeItem('md_pending_scene');
+      if (j && j.taskId && u && Date.now() - j.at < 30 * 60 * 1000) { track(j); resumed = true; } else localStorage.removeItem('md_pending_scene');
     } catch (e) { localStorage.removeItem('md_pending_scene'); }
+    try {
+      var k = JSON.parse(localStorage.getItem('md_pending_vtool') || 'null');
+      if (k && k.jobId && u && Date.now() - k.at < VT_MAX_AGE) { if (!resumed) trackTool(k); }
+      else localStorage.removeItem('md_pending_vtool');
+    } catch (e) { localStorage.removeItem('md_pending_vtool'); }
   });
 
-  setFmt(aspect()); renderShots(); refresh();
+  /* ---------- start ---------- */
+  var q = new URLSearchParams(location.search);
+  if (q.get('f') === 'short') setFmt('9:16');
+  var start = q.get('s');
+  if (!SVC[start]) start = 'shot';
+  renderVoices(); renderFaces(); renderShots();
+  selectService(start, false);
+  if (q.get('s') && SVC[q.get('s')]) setTimeout(function () { $('ws').scrollIntoView({ behavior: 'auto', block: 'start' }); }, 0);
 })();
 </script>
 </body>
