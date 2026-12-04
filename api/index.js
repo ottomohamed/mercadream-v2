@@ -1683,14 +1683,21 @@ function montagePlan(body) {
     src: mtUrl(c.src), kind: c.kind === 'image' ? 'image' : 'video', start: mtNum(c.start, 0, MT_MAX_SECONDS, 0), length: mtNum(c.length, 0.5, 120, 4),
     clipDur: mtNum(c.clipDur, 0.5, 600, 10), trim: mtNum(c.trim, 0, 600, 0),
     effect: MT_EFFECTS.includes(c.effect) ? c.effect : 'none', transIn: MT_TRANS.includes(c.transIn) ? c.transIn : 'fade',
-    filter: MT_FILTERS.includes(c.filter) ? c.filter : 'none'
+    filter: MT_FILTERS.includes(c.filter) ? c.filter : 'none', volume: mtNum(c.volume, 0, 1, 0)
   })).filter(c => c.src);
   const texts = (Array.isArray(p.texts) ? p.texts : []).slice(0, 300).map(t => ({
-    text: String(t.text || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140), start: mtNum(t.start, 0, MT_MAX_SECONDS, 0), length: mtNum(t.length, 0.3, 30, 3)
+    text: String(t.text || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140), start: mtNum(t.start, 0, MT_MAX_SECONDS, 0), length: mtNum(t.length, 0.3, 30, 3),
+    position: ['top', 'center', 'bottom'].includes(t.position) ? t.position : 'bottom',
+    style: MT_FONTS[t.style] || null, size: ['small', 'medium', 'large', 'x-large'].includes(t.size) ? t.size : null
   })).filter(t => t.text);
+  // extra sound clips from the editor: lane 1 = music, lane 2 = voice-over (each lane is one track)
+  const audios = (Array.isArray(p.audios) ? p.audios : []).slice(0, 60).map(a => ({
+    src: mtUrl(a.src), start: mtNum(a.start, 0, MT_MAX_SECONDS, 0), length: mtNum(a.length, 0.3, MT_MAX_SECONDS, 5),
+    trim: mtNum(a.trim, 0, 3600, 0), volume: mtNum(a.volume, 0, 1, 1), lane: a.lane === 2 ? 2 : 1
+  })).filter(a => a.src);
   let total = 0; clips.forEach(c => { total = Math.max(total, c.start + c.length); });
   total = Math.min(MT_MAX_SECONDS, total);
-  return { clips, texts, total, audio: mtUrl(p.audio), portrait: p.format === 'portrait', font: MT_FONTS[p.font] || 'subtitle', lyrics: p.lyrics !== false };
+  return { clips, texts, audios, total, audio: mtUrl(p.audio), portrait: p.format === 'portrait', font: MT_FONTS[p.font] || 'subtitle', lyrics: p.lyrics !== false };
 }
 async function handle_montage(req, res) {
   if (!SHOTSTACK_KEY) return res.status(500).json({ error: 'SHOTSTACK_API_KEY not set.' });
@@ -1723,7 +1730,7 @@ async function handle_montage(req, res) {
     let at = c.start, left = Math.min(c.length, m.total - c.start), first = true, trim = Math.min(c.trim, Math.max(0, c.clipDur - 1));
     while (left > 0.05 && vclips.length < 400) {
       const piece = Math.min(left, Math.max(0.5, c.clipDur - trim));
-      const clip = { asset: { type: 'video', src: c.src, trim, volume: 0 }, start: +at.toFixed(3), length: +piece.toFixed(3), fit: 'cover' };
+      const clip = { asset: { type: 'video', src: c.src, trim, volume: c.volume }, start: +at.toFixed(3), length: +piece.toFixed(3), fit: 'cover' };
       if (c.effect !== 'none') clip.effect = c.effect;
       if (c.filter !== 'none') clip.filter = c.filter;
       if (first && c.transIn !== 'none') clip.transition = { in: c.transIn };
@@ -1733,11 +1740,18 @@ async function handle_montage(req, res) {
   const tracks = [];
   if (m.lyrics && m.texts.length) {
     tracks.push({ clips: m.texts.filter(t => t.start < m.total).map(t => ({
-      asset: { type: 'title', text: t.text, style: m.font, size: m.portrait ? 'small' : 'medium', position: 'bottom' },
+      asset: { type: 'title', text: t.text, style: t.style || m.font, size: t.size || (m.portrait ? 'small' : 'medium'), position: t.position },
       start: +t.start.toFixed(3), length: +Math.min(t.length, m.total - t.start).toFixed(3), transition: { in: 'fade', out: 'fade' }
     })) });
   }
   tracks.push({ clips: vclips });
+  [1, 2].forEach(lane => {
+    const ac = m.audios.filter(a => a.lane === lane && a.start < m.total).map(a => ({
+      asset: { type: 'audio', src: a.src, trim: +a.trim.toFixed(3), volume: +a.volume.toFixed(2) },
+      start: +a.start.toFixed(3), length: +Math.min(a.length, m.total - a.start).toFixed(3)
+    })).filter(a => a.length > 0.05);
+    if (ac.length) tracks.push({ clips: ac });
+  });
   const edit = {
     timeline: { background: '#000000', tracks },
     output: { format: 'mp4', resolution: '1080', aspectRatio: m.portrait ? '9:16' : '16:9', fps: 30 }
