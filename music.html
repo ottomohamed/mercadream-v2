@@ -105,6 +105,10 @@ textarea{resize:vertical;line-height:1.6}
 .newsong{background:none;border:1px solid #3a3a3a;color:var(--soft);border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:Inter,sans-serif;min-height:34px}
 .newsong:hover{border-color:var(--gold);color:var(--gold)}
 .bar-right{display:flex;align-items:center;gap:12px}
+.inst{border-top:1px solid var(--line2);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.inst .ih{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.inst .ih b{color:var(--white);font-weight:600}
+.inst audio{width:100%}
 .ownnote{font-size:13px;color:var(--gold);border-top:1px solid var(--line2);padding-top:10px;margin:0}
 .helpbtn{background:none;border:0;color:var(--gold);text-decoration:underline;cursor:pointer;font-size:13px;padding:0;font-family:Inter,sans-serif}
 .decl{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--soft);cursor:pointer}
@@ -399,6 +403,14 @@ footer{border-top:1px solid var(--line);margin-top:48px}
       <label for="versions">Versions</label>
       <select id="versions"><option value="1">1 version</option><option value="2">2 versions</option></select>
     </div>
+    <div class="field">
+      <span class="lbl" id="lb-fmt">File format</span>
+      <div class="chips" data-group="fmt" data-max="1" role="group" aria-labelledby="lb-fmt">
+        <button class="chip" type="button" aria-pressed="true" data-v="mp3">MP3</button>
+        <button class="chip" type="button" aria-pressed="false" data-v="wav">WAV (lossless)</button>
+      </div>
+      <span class="hint">Same price. WAV is the full-quality file radio stations and ad studios ask for. It is about 10 times larger.</span>
+    </div>
     <div class="summary">
       <span class="cost">Cost: <b id="cost">5</b>GNS · Your balance: <span id="bal" class="mono">—</span></span>
       <span class="hint">Takes 1–3 minutes. Credits are used when production starts.</span>
@@ -517,6 +529,7 @@ footer{border-top:1px solid var(--line);margin-top:48px}
     var x = $('extra').value.trim(); if (x) parts.push(x);
     return parts.join(', ').slice(0, 1000);
   }
+  function fileFormat() { var v = picked('fmt'); return v.length && v[0].getAttribute('data-v') === 'wav' ? 'wav' : 'mp3'; }
   function gender() { var v = picked('voice'); return v.length ? v[0].getAttribute('data-v') : ''; }
   function styleParts() { return { genre: pickedText('genre')[0] || '', mood: pickedText('mood').join(', '), voice: pickedText('voice')[0] || '', tempo: pickedText('tempo')[0] || '', extra: $('extra').value.trim() }; }
   function when(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return iso; } }
@@ -686,7 +699,7 @@ footer{border-top:1px solid var(--line);margin-top:48px}
 
     busy = true; refresh();
     try {
-      var body = { type: 'song', quality: q, lyrics: lyrics, prompt: stylePrompt(), number_of_songs: versions() };
+      var body = { type: 'song', quality: q, lyrics: lyrics, prompt: stylePrompt(), number_of_songs: versions(), format: fileFormat() };
       if (q === 'studio' && gender()) body.gender = gender();
       if (record) { body.recordId = record.recordId; body.styleParts = styleParts(); body.lyrics = record.lyrics || lyrics; }
       var r = await fetch('/api/music', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -698,7 +711,7 @@ footer{border-top:1px solid var(--line);margin-top:48px}
         if (d.refunded) t += ' Your ' + d.refunded + ' GNS were returned.';
         throw new Error(t);
       }
-      var job = { taskId: d.taskId, title: title, n: versions(), q: q, at: Date.now(), recordId: record ? record.recordId : null };
+      var job = { taskId: d.taskId, title: title, n: versions(), q: q, fmt: d.format || fileFormat(), at: Date.now(), recordId: record ? record.recordId : null };
       if (record) { record.taskId = d.taskId; saveRecord(); }
       localStorage.setItem('md_pending_song', JSON.stringify(job));
       track(job);
@@ -762,13 +775,16 @@ footer{border-top:1px solid var(--line);margin-top:48px}
       var name = job.title + (urls.length > 1 ? ' (v' + (i + 1) + ')' : '');
       var el = document.createElement('div'); el.className = 'track';
       el.innerHTML =
-        '<div class="track-h"><h3></h3><span class="mono" style="font-size:12px;color:var(--muted)">' + (job.q === 'studio' ? 'STUDIO' : 'STANDARD') + '</span></div>' +
+        '<div class="track-h"><h3></h3><span class="mono" style="font-size:12px;color:var(--muted)">' + (job.q === 'studio' ? 'STUDIO' : 'STANDARD') + ' · ' + (job.fmt === 'wav' ? 'WAV' : 'MP3') + '</span></div>' +
         '<audio controls preload="metadata"></audio>' +
-        '<div class="track-a"><a class="btn btn-gold" target="_blank" rel="noopener" download>Download MP3</a>' +
-        '<a class="btn btn-ghost" href="scenes.html">Pick scenes for the video &rarr;</a></div>';
+        '<div class="track-a"><a class="btn btn-gold" target="_blank" rel="noopener" download></a>' +
+        '<button class="btn btn-ghost" type="button" data-inst>Instrumental version (no vocals) &#8212; 2 GNS</button>' +
+        '<a class="btn btn-ghost" href="scenes.html">Pick scenes for the video &rarr;</a></div>' +
+        '<div class="inst hidden"></div>';
       el.querySelector('h3').textContent = name;
       el.querySelector('audio').src = u;
-      el.querySelector('a').href = u;
+      var dl = el.querySelector('a'); dl.href = u; dl.textContent = 'Download ' + (job.fmt === 'wav' ? 'WAV' : 'MP3');
+      el.querySelector('[data-inst]').addEventListener('click', function () { makeInstrumental(job, i, el, name); });
       box.appendChild(el);
       saveSong(name, u);
     });
@@ -781,6 +797,56 @@ footer{border-top:1px solid var(--line);margin-top:48px}
     var audios = box.querySelectorAll('audio');
     audios.forEach(function (a) { a.addEventListener('play', function () { audios.forEach(function (b) { if (b !== a) b.pause(); }); }); });
     renderMine(); refresh();
+  }
+
+  /* ── instrumental (no vocals) version of a produced song ── */
+  function showInstrumental(el, name, url, sha, certNo) {
+    var box = el.querySelector('.inst'); box.classList.remove('hidden');
+    box.innerHTML = '<div class="ih"><b>Instrumental version</b><span></span></div><audio controls preload="metadata"></audio>' +
+      '<div class="track-a"><a class="btn btn-gold" target="_blank" rel="noopener" download>Download instrumental</a></div>';
+    box.querySelector('span').textContent = certNo ? 'Fingerprint added to contract ' + certNo : 'Music only, for a voice-over or a karaoke';
+    box.querySelector('audio').src = url;
+    box.querySelector('a').href = url;
+    var b = el.querySelector('[data-inst]'); if (b) b.classList.add('hidden');
+    saveSong(name + ' (instrumental)', url);
+    renderMine();
+  }
+  async function makeInstrumental(job, index, el, name) {
+    if (!user) { location.href = 'login.html'; return; }
+    var btn = el.querySelector('[data-inst]'), box = el.querySelector('.inst');
+    var forContract = !!(job.recordId && record && record.recordId === job.recordId);
+    if (!confirm('Make the instrumental version (music without the vocals) of "' + name + '"?\n\n2 GNS for a song up to 3 minutes (3 GNS up to 5 minutes).' + (forContract ? '\nIts fingerprint will be added to this song\'s ownership contract.' : ''))) return;
+    btn.disabled = true; btn.textContent = 'Starting…';
+    box.classList.remove('hidden'); box.innerHTML = '<div class="ih"><b>Removing the vocals…</b><span>Usually under a minute.</span></div>';
+    try {
+      var body = { taskId: job.taskId, index: index };
+      if (forContract) body.recordId = job.recordId;
+      var r = await fetch('/api/instrumental', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      var d = await r.json().catch(function () { return {}; });
+      if (typeof d.balance === 'number') window.dispatchEvent(new CustomEvent('creditsUpdated', { detail: { credits: d.balance } }));
+      if (r.status === 401) { alert('Please log in again.'); location.href = 'login.html'; return; }
+      if (r.status === 402) { box.classList.add('hidden'); btn.disabled = false; btn.textContent = 'Instrumental version (no vocals) — 2 GNS'; if (confirm('Not enough credits. Buy credits now?')) location.href = 'pricing.html'; return; }
+      if (d.instrumental && d.instrumental.url) { showInstrumental(el, name, d.instrumental.url, d.instrumental.sha256, record && record.certNo); return; }
+      if (!d.taskId) throw new Error((d.error || 'The instrumental could not start.') + (d.refunded ? ' Your ' + d.refunded + ' GNS were returned.' : ''));
+      var started = Date.now();
+      var timer = setInterval(async function () {
+        if (Date.now() - started > 10 * 60 * 1000) { clearInterval(timer); box.innerHTML = '<div class="ih"><b>This is taking longer than usual.</b><span>Reload the page later.</span></div>'; return; }
+        try {
+          var p = await (await fetch('/api/instrumental?id=' + encodeURIComponent(d.taskId))).json();
+          if (p.status === 'completed' && p.url) { clearInterval(timer); showInstrumental(el, name, p.url, p.sha256, p.certNo); }
+          else if (p.status === 'failed') {
+            clearInterval(timer);
+            if (typeof p.balance === 'number') window.dispatchEvent(new CustomEvent('creditsUpdated', { detail: { credits: p.balance } }));
+            box.innerHTML = '<div class="ih"><b>The instrumental could not be made.</b><span></span></div>';
+            box.querySelector('span').textContent = p.refunded ? 'Your ' + p.refunded + ' GNS were returned.' : 'Please contact us.';
+            btn.disabled = false; btn.textContent = 'Try again';
+          }
+        } catch (e) { /* keep trying */ }
+      }, 4000);
+    } catch (e) {
+      box.innerHTML = '<div class="ih"><b></b></div>'; box.querySelector('b').textContent = e.message;
+      btn.disabled = false; btn.textContent = 'Instrumental version (no vocals) — 2 GNS';
+    }
   }
 
   function resumePending() {

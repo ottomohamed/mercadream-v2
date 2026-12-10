@@ -84,9 +84,10 @@ dd{margin:0;unicode-bidi:plaintext}
         '<dt>Human-written lyrics</dt><dd>' + esc(d.humanPct) + '%</dd>' +
         '<dt>Duration</dt><dd>' + dur(d.durationSec) + '</dd>' +
         '<dt>Audio SHA-256</dt><dd class="hash">' + esc(d.audioSha256) + '</dd>' +
-        '<dt>Lyrics SHA-256</dt><dd class="hash">' + esc(d.lyricsSha256) + '</dd>' + '<dt>Independent copy</dt><dd><a href="https://github.com/ottomohamed/mercadream-registry/blob/main/registry/' + encodeURIComponent(d.certNo) + '.json" target="_blank" rel="noopener">Public registry on GitHub</a></dd>' +
+        '<dt>Lyrics SHA-256</dt><dd class="hash">' + esc(d.lyricsSha256) + '</dd>' +
+        (d.instrumental ? '<dt>Instrumental version</dt><dd>Same recording without vocals' + (d.instrumental.durationSec ? ', ' + dur(d.instrumental.durationSec) : '') + '</dd><dt>Instrumental SHA-256</dt><dd class="hash">' + esc(d.instrumental.sha256) + '</dd>' : '') + '<dt>Independent copy</dt><dd><a href="https://github.com/ottomohamed/mercadream-registry/blob/main/registry/' + encodeURIComponent(d.certNo) + '.json" target="_blank" rel="noopener">Public registry on GitHub</a></dd>' +
         '</dl>' +
-        '<div class="check"><p><b>Is this the same audio file?</b> Choose the MP3 file to compare its fingerprint with the contract. The file stays on your device.</p>' +
+        '<div class="check"><p><b>Is this the same audio file?</b> Choose the audio file (the song' + (d.instrumental ? ' or its instrumental version' : '') + ') to compare its fingerprint with the contract. The file stays on your device.</p>' +
         '<input type="file" id="file" accept="audio/*"/><p class="res" id="res"></p></div>' +
         '</div>';
       $('file').addEventListener('change', compare);
@@ -102,9 +103,12 @@ dd{margin:0;unicode-bidi:plaintext}
       var buf = await f.arrayBuffer();
       var h = await crypto.subtle.digest('SHA-256', buf);
       var hex = Array.prototype.map.call(new Uint8Array(h), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
-      var same = hex === String(current.audioSha256).toLowerCase();
-      $('res').className = 'res ' + (same ? 'y' : 'n');
-      $('res').textContent = same ? '✓ This file is exactly the song registered in the contract.' : '✕ This file is different from the song registered in the contract.';
+      var song = hex === String(current.audioSha256).toLowerCase();
+      var inst = !!(current.instrumental && hex === String(current.instrumental.sha256).toLowerCase());
+      $('res').className = 'res ' + (song || inst ? 'y' : 'n');
+      $('res').textContent = song ? '✓ This file is exactly the song registered in the contract.'
+        : inst ? '✓ This file is exactly the instrumental version registered in the contract.'
+        : '✕ This file is different from the files registered in the contract.';
     } catch (err) { $('res').textContent = 'Could not read this file.'; }
   }
 

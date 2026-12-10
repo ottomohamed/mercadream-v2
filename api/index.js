@@ -918,10 +918,11 @@ async function handle_music(req, res) {
     if (!rec || rec.data.status !== 'lyrics') return res.status(400).json({ error: 'Lock your title and lyrics before producing a song with a contract.' });
   }
   const style = String(prompt||'').slice(0, 1024);
+  const fmt = (req.body||{}).format === 'wav' ? 'wav' : 'mp3';   // same provider price for both
   let model, body;
   if (type === 'bgm' && !rec) {
     model = 'mureka-ai/mureka-v9/generate-bgm';
-    body = { prompt: style || 'cinematic background music', number_of_songs: 1, output_format: 'mp3' };
+    body = { prompt: style || 'cinematic background music', number_of_songs: 1, output_format: fmt };
   } else {
     const text = rec ? rec.data.lyrics : String(lyrics||'').trim();
     const max = quality === 'studio' ? 5000 : 3000;
@@ -929,11 +930,11 @@ async function handle_music(req, res) {
     if (text.length > max) return res.status(400).json({ error: 'Lyrics are too long (max ' + max + ' characters).' });
     if (quality === 'studio') {
       model = 'mureka-ai/mureka-v9.5/generate-song';
-      body = { lyrics: text, prompt: style, output_format: 'mp3' };
+      body = { lyrics: text, prompt: style, output_format: fmt };
       if (gender === 'female' || gender === 'male') body.gender = gender;
     } else {
       model = 'mureka-ai/mureka-v9/generate-song';
-      body = { lyrics: text, prompt: style, number_of_songs: rec ? 1 : Math.min(Math.max(parseInt(number_of_songs)||1, 1), 2), output_format: 'mp3' };
+      body = { lyrics: text, prompt: style, number_of_songs: rec ? 1 : Math.min(Math.max(parseInt(number_of_songs)||1, 1), 2), output_format: fmt };
     }
   }
   try {
@@ -950,11 +951,11 @@ async function handle_music(req, res) {
       const clip = (v, n) => String(v || '').slice(0, n);
       try {
         await rec.ref.update({ status: 'produced', taskId, producedAt: nowIso(), quality: quality === 'studio' ? 'studio' : 'standard',
-          engine: model, style, versions: body.number_of_songs || 1,
+          engine: model, style, format: fmt, versions: body.number_of_songs || 1,
           styleParts: { genre: clip(sp.genre, 40), mood: clip(sp.mood, 80), voice: clip(sp.voice, 20), tempo: clip(sp.tempo, 20), extra: clip(sp.extra, 300) } });
       } catch (e) { console.error('record produce', e.message); }
     }
-    return res.json({ taskId, recordId: rec ? rec.ref.id : undefined });
+    return res.json({ taskId, format: fmt, recordId: rec ? rec.ref.id : undefined });
   } catch(e) { return res.status(500).json({ error: e.message }); }
 }
 
@@ -1127,7 +1128,8 @@ async function handle_record(req, res) {
   if (b.action === 'get') {
     const d = rec.data;
     return res.json({ recordId: rec.ref.id, status: d.status, title: d.title, titleLockedAt: d.titleLockedAt,
-      lyrics: d.lyrics || null, lyricsLockedAt: d.lyricsLockedAt || null, humanPct: (d.humanPct === undefined ? null : d.humanPct), taskId: d.taskId || null, certNo: d.certNo || null });
+      lyrics: d.lyrics || null, lyricsLockedAt: d.lyricsLockedAt || null, humanPct: (d.humanPct === undefined ? null : d.humanPct), taskId: d.taskId || null, certNo: d.certNo || null, format: d.format || 'mp3',
+      instrumental: d.instrumental ? { sha256: d.instrumental.sha256, url: d.instrumental.url, durationSec: d.instrumental.durationSec || null } : null });
   }
   return res.status(400).json({ error: 'Unknown action.' });
 }
@@ -1161,11 +1163,32 @@ function mp3Seconds(buf) {
     return Math.round((buf.length - i) * 8 / (kbps * 1000));
   } catch (e) { return null; }
 }
+function wavSeconds(buf) {
+  try {
+    if (buf.length < 44 || buf.toString('latin1', 0, 4) !== 'RIFF' || buf.toString('latin1', 8, 12) !== 'WAVE') return null;
+    let i = 12, byteRate = 0;
+    while (i + 8 <= buf.length) {
+      const id = buf.toString('latin1', i, i + 4), size = buf.readUInt32LE(i + 4);
+      if (id === 'fmt ') byteRate = buf.readUInt32LE(i + 16);
+      if (id === 'data') return byteRate ? Math.round(Math.min(size, buf.length - i - 8) / byteRate) : null;
+      i += 8 + size + (size & 1);
+    }
+    return null;
+  } catch (e) { return null; }
+}
+function audioFormatOf(buf) {
+  if (buf.length > 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WAVE') return 'wav';
+  if (buf.length > 4 && buf.toString('latin1', 0, 4) === 'fLaC') return 'flac';
+  return 'mp3';
+}
+function audioSeconds(buf) { return audioFormatOf(buf) === 'wav' ? wavSeconds(buf) : mp3Seconds(buf); }
 function newCertNo() { return 'MDS-' + new Date().getUTCFullYear() + '-' + require('crypto').randomBytes(4).toString('hex').toUpperCase(); }
 function publicCert(d) {
   return { valid: true, certNo: d.certNo, title: d.title, holderName: d.holderName, holderType: d.holderType, artistName: d.artistName || '',
     issuedAt: d.issuedAt, titleLockedAt: d.titleLockedAt, lyricsLockedAt: d.lyricsLockedAt, producedAt: d.producedAt,
-    humanPct: d.humanPct, quality: d.quality, durationSec: d.durationSec, audioSha256: d.audioSha256, lyricsSha256: d.lyricsSha256 };
+    humanPct: d.humanPct, quality: d.quality, durationSec: d.durationSec, audioSha256: d.audioSha256, lyricsSha256: d.lyricsSha256,
+    audioFormat: d.audioFormat || 'mp3',
+    instrumental: d.instrumental && d.instrumental.sha256 ? { sha256: d.instrumental.sha256, durationSec: d.instrumental.durationSec || null, format: d.instrumental.format || 'mp3', createdAt: d.instrumental.createdAt } : null };
 }
 // -- PUBLIC REGISTRY: an independent, hash-chained copy of every contract on GitHub --
 const REGISTRY_REPO = 'ottomohamed/mercadream-registry';
@@ -1246,7 +1269,8 @@ async function issueCertificate(user, rec, b, res) {
     humanPct: d.humanPct, lineKinds: d.lineKinds || [], styleParts: d.styleParts || {}, quality: d.quality || 'standard',
     engine: d.engine || '', producedAt: d.producedAt, taskId: d.taskId, audioUrl,
     audioSha256: sha256Hex(buf), lyricsSha256: sha256Hex(Buffer.from(d.lyrics || '', 'utf8')),
-    durationSec: mp3Seconds(buf), issuedAt, price };
+    durationSec: audioSeconds(buf), audioFormat: audioFormatOf(buf), issuedAt, price };
+  if (d.instrumental && d.instrumental.sha256) cert.instrumental = d.instrumental;
   try {
     await db().collection('certificates').doc(certNo).set(cert);
     await rec.ref.update({ status: 'certified', certNo, issuedAt });
@@ -1258,6 +1282,7 @@ async function issueCertificate(user, rec, b, res) {
   }
   try { await db().collection('stats').doc('contracts').set({ issued: inc(1), updatedAt: nowIso() }, { merge: true }); } catch (e) { console.error('contract count', e.message); }
   try { await registerOnGithub(cert); } catch (e) { console.error('registry', e.message); }
+  if (cert.instrumental) { try { await registerInstrumentalOnGithub(cert.certNo, cert.instrumental); } catch (e) { console.error('registry instrumental', e.message); } }
   return res.json({ certNo, cert, balance });
 }
 async function handle_verify(req, res) {
@@ -1267,6 +1292,139 @@ async function handle_verify(req, res) {
   const c = await db().collection('certificates').doc(id).get();
   if (!c.exists) return res.status(404).json({ valid: false, error: 'No contract with this number.' });
   return res.json(publicCert(c.data()));
+}
+// -- INSTRUMENTAL (no vocals) version of a produced song --
+// Provider: WaveSpeed AI Vocal Remover, $0.001 per second of input (1 GNS = $0.10).
+// Price by song length so it never sells below cost: up to 3 min 2 GNS, up to 5 min 3 GNS, longer 6 GNS.
+const INSTRUMENTAL_MODEL = 'wavespeed-ai/ai-vocal-remover';
+function instrumentalPrice(sec) { const s = Number(sec) || 0; return s <= 180 ? 2 : s <= 300 ? 3 : 6; }
+async function songResultUrl(taskId, index) {
+  const r = await fetch('https://api.wavespeed.ai/api/v3/predictions/' + encodeURIComponent(taskId) + '/result', { headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY } });
+  const j = await r.json().catch(() => null);
+  if (j?.data?.status !== 'completed') return null;
+  const outs = j.data.outputs, list = Array.isArray(outs) ? outs : (outs ? [outs] : []);
+  const o = list[Math.min(Math.max(parseInt(index) || 0, 0), Math.max(0, list.length - 1))];
+  return typeof o === 'string' ? o : (o && (o.url || o.audio_url || o.audio)) || null;
+}
+async function handle_instrumental(req, res) {
+  if (!WAVESPEED_KEY) return res.status(500).json({ error: 'WAVESPEED_API_KEY not set.' });
+  if (req.method === 'GET') {                       // poll (free); links the file to its contract when ready
+    const id = String((req.query && req.query.id) || ((req.url || '').split('id=')[1] || '').split('&')[0] || '');
+    if (!/^[A-Za-z0-9_-]{6,80}$/.test(id)) return res.status(400).json({ error: 'id required.' });
+    const r = await fetch('https://api.wavespeed.ai/api/v3/predictions/' + id + '/result', { headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY } });
+    const d = await r.json().catch(() => ({}));
+    const st = d?.data?.status, outs = d?.data?.outputs;
+    const first = Array.isArray(outs) ? outs[0] : outs;
+    const url = typeof first === 'string' ? first : (first && first.url) || null;
+    if (st === 'completed' && url) {
+      let linked = null;
+      try { linked = await linkInstrumental(id, url); } catch (e) { console.error('linkInstrumental', e.message); }
+      return res.json({ status: 'completed', taskId: id, url, sha256: linked && linked.sha256 || null, certNo: linked && linked.certNo || null });
+    }
+    if (['failed', 'cancelled', 'timeout', 'deleted'].includes(st)) {
+      let settled = null;
+      try { settled = await settleFailedJob(id); } catch (e) { console.error('settleFailedJob', e.message); }
+      return res.json(Object.assign({ status: 'failed', taskId: id }, settled && settled.refunded ? { refunded: settled.refunded, balance: settled.balance } : {}));
+    }
+    return res.json({ status: 'generating', taskId: id });
+  }
+  const user = await getUser(req);
+  if (!user) return res.status(401).json({ error: 'Please log in again.', code: 'AUTH_REQUIRED' });
+  const b = req.body || {};
+  const src = String(b.taskId || '');
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(src)) return res.status(400).json({ error: 'Choose a song first.' });
+  // the song must belong to this user
+  const job = await db().collection('jobs').doc(src).get();
+  if (!job.exists || job.data().uid !== user.uid || job.data().service !== 'music') return res.status(404).json({ error: 'Song not found in your account.' });
+  let rec = null;
+  if (b.recordId) {
+    rec = await loadRecord(user.uid, String(b.recordId));
+    if (!rec || rec.data.taskId !== src) return res.status(400).json({ error: 'This song does not match the contract record.' });
+    if (rec.data.instrumental && rec.data.instrumental.sha256) return res.status(409).json({ error: 'This contract song already has its instrumental version.', instrumental: rec.data.instrumental });
+  }
+  const audioUrl = await songResultUrl(src, b.index);
+  if (!audioUrl) return res.status(409).json({ error: 'Your song is not ready yet.' });
+  const ar = await fetch(audioUrl);
+  if (!ar.ok) return res.status(502).json({ error: 'Could not read the song file. Try again.' });
+  const buf = Buffer.from(await ar.arrayBuffer());
+  const seconds = audioSeconds(buf) || 0;
+  const cost = instrumentalPrice(seconds);
+  let balance;
+  try { balance = await chargeCredits(user.uid, cost, 'instrumental'); }
+  catch (e) { return res.status(402).json({ error: e.message, code: 'INSUFFICIENT_CREDITS' }); }
+  let d = null;
+  try {
+    const r = await fetch('https://api.wavespeed.ai/api/v3/' + INSTRUMENTAL_MODEL, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio: audioUrl, mode: 'instrumental' })
+    });
+    d = await r.json().catch(() => null);
+  } catch (e) {
+    // network error: the job may exist and cost us, so no automatic refund (same rule as every paid service)
+    return res.status(500).json({ error: 'The service did not answer. Contact us if no file appears.', balance });
+  }
+  const taskId = d?.data?.id;
+  if (!taskId) {   // provider rejected the request: nothing was created, give the credits back
+    try { await refundCredits(user.uid, cost, 'instrumental', 'provider_rejected'); balance += cost; } catch (e) { console.error('refund', e.message); }
+    return res.status(502).json({ error: d?.message || 'The instrumental could not start.', refunded: cost, balance });
+  }
+  try {
+    await recordJob(taskId, user.uid, cost, 'instrumental');
+    await db().collection('instrumentals').doc(taskId).set({ uid: user.uid, sourceTaskId: src, recordId: rec ? rec.ref.id : null,
+      sourceSha256: sha256Hex(buf), sourceSeconds: seconds, linked: false, createdAt: nowIso() });
+  } catch (e) { console.error('instrumental job', e.message); }
+  return res.json({ taskId, charged: cost, balance, success: true });
+}
+// Ready instrumental of a contract song: record its fingerprint on the record, on the contract and in the public registry
+async function linkInstrumental(taskId, url) {
+  const ref = db().collection('instrumentals').doc(taskId);
+  const snap = await ref.get();
+  if (!snap.exists) return null;
+  const inst = snap.data();
+  if (inst.linked) return { sha256: inst.sha256 || null, certNo: inst.certNo || null };
+  if (!inst.recordId) { await ref.update({ linked: true, url }); return null; }
+  const ar = await fetch(url);
+  if (!ar.ok) return null;
+  const buf = Buffer.from(await ar.arrayBuffer());
+  const entry = { taskId, sha256: sha256Hex(buf), durationSec: audioSeconds(buf), format: audioFormatOf(buf),
+    sourceTaskId: inst.sourceTaskId, sourceSha256: inst.sourceSha256 || null, url, createdAt: nowIso() };
+  const recRef = db().collection('records').doc(inst.recordId);
+  const out = await db().runTransaction(async (t) => {
+    const i = await t.get(ref);
+    if (i.data().linked) return { sha256: i.data().sha256 || null, certNo: i.data().certNo || null, done: true };
+    const r = await t.get(recRef);
+    if (!r.exists) { t.update(ref, { linked: true, url }); return null; }
+    const rd = r.data();
+    if (rd.instrumental && rd.instrumental.sha256) { t.update(ref, { linked: true, url, note: 'record already had one' }); return null; }
+    t.update(recRef, { instrumental: entry });
+    if (rd.certNo) t.update(db().collection('certificates').doc(rd.certNo), { instrumental: entry });
+    t.update(ref, { linked: true, url, sha256: entry.sha256, certNo: rd.certNo || null, linkedAt: entry.createdAt });
+    return { sha256: entry.sha256, certNo: rd.certNo || null };
+  });
+  if (out && out.certNo && !out.done) { try { await registerInstrumentalOnGithub(out.certNo, entry); } catch (e) { console.error('registry instrumental', e.message); } }
+  return out;
+}
+// Public registry: a file linked to the contract's entry (the contract entry itself never changes)
+async function registerInstrumentalOnGithub(certNo, inst) {
+  const crypto = require('crypto');
+  const parent = await db().collection('registry').doc(certNo).get();
+  const e = { platform: 'MercaDream Studio', type: 'instrumental', certNo, linkedTo: 'registry/' + certNo + '.json',
+    parentEntrySha256: parent.exists && parent.data().entry ? parent.data().entry.entrySha256 : null,
+    audioSha256: inst.sha256, durationSec: inst.durationSec || null, format: inst.format || null, songAudioSha256: inst.sourceSha256 || null,
+    createdAt: inst.createdAt, verify: 'https://www.mercadream.com/verify.html?id=' + certNo };
+  e.entrySha256 = crypto.createHash('sha256').update(canonicalJson(e)).digest('hex');
+  const token = process.env.GITHUB_REGISTRY_TOKEN;
+  if (!token) { console.error('registry: GITHUB_REGISTRY_TOKEN not set'); return false; }
+  const path = 'registry/' + certNo + '-instrumental.json';
+  const r = await fetch('https://api.github.com/repos/' + REGISTRY_REPO + '/contents/' + path, {
+    method: 'PUT',
+    headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'mercadream-registry', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'Link instrumental to ' + certNo, content: Buffer.from(JSON.stringify(e, null, 2) + '\n', 'utf8').toString('base64') })
+  });
+  const ok = r.status === 201 || r.status === 200 || r.status === 422;
+  if (!ok) console.error('registry instrumental: GitHub answered', r.status, (await r.text()).slice(0, 300));
+  return ok;
 }
 // --- TRENDS (YouTube Data API v3) ---
 const YT_KEY = process.env.YOUTUBE_API_KEY;
@@ -2061,6 +2219,7 @@ module.exports = async function handler(req, res) {
     avatar:      paid('avatar', handle_avatar),
     avatarmulti: paid('avatarmulti', handle_avatarmulti),
     music:       paid('music', handle_music),
+    instrumental: handle_instrumental,   // own price by song length; GET /api/instrumental?id= polls
     tripo3d:     paid('tripo3d', handle_tripo3d),
     motion:      paid('motion', handle_motion),
     scene:       paid('scene', handle_scene),
