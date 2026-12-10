@@ -1296,7 +1296,7 @@ async function handle_verify(req, res) {
 // -- INSTRUMENTAL (no vocals) version of a produced song --
 // Provider: WaveSpeed AI Vocal Remover, $0.001 per second of input (1 GNS = $0.10).
 // Price by song length so it never sells below cost: up to 3 min 2 GNS, up to 5 min 3 GNS, longer 6 GNS.
-const INSTRUMENTAL_MODEL = 'wavespeed-ai/ai-vocal-remover';
+const INSTRUMENTAL_MODEL = 'wavespeed-ai/audio-vocal-isolator';   // outputs: [vocals, instrumental]
 function instrumentalPrice(sec) { const s = Number(sec) || 0; return s <= 180 ? 2 : s <= 300 ? 3 : 6; }
 async function songResultUrl(taskId, index) {
   const r = await fetch('https://api.wavespeed.ai/api/v3/predictions/' + encodeURIComponent(taskId) + '/result', { headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY } });
@@ -1314,8 +1314,9 @@ async function handle_instrumental(req, res) {
     const r = await fetch('https://api.wavespeed.ai/api/v3/predictions/' + id + '/result', { headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY } });
     const d = await r.json().catch(() => ({}));
     const st = d?.data?.status, outs = d?.data?.outputs;
-    const first = Array.isArray(outs) ? outs[0] : outs;
-    const url = typeof first === 'string' ? first : (first && first.url) || null;
+    const list = Array.isArray(outs) ? outs : (outs ? [outs] : []);
+    const pickd = list.length > 1 ? list[1] : list[0];               // second file = instrumental
+    const url = typeof pickd === 'string' ? pickd : (pickd && pickd.url) || null;
     if (st === 'completed' && url) {
       let linked = null;
       try { linked = await linkInstrumental(id, url); } catch (e) { console.error('linkInstrumental', e.message); }
@@ -1357,7 +1358,7 @@ async function handle_instrumental(req, res) {
     const r = await fetch('https://api.wavespeed.ai/api/v3/' + INSTRUMENTAL_MODEL, {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio: audioUrl, mode: 'instrumental' })
+      body: JSON.stringify({ audio: audioUrl })
     });
     d = await r.json().catch(() => null);
   } catch (e) {
