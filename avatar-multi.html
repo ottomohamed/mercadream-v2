@@ -200,10 +200,10 @@ firebase.initializeApp({
           <span>Voice 2 synthesis</span><span>~5 GNS</span>
         </div>
         <div class="flex justify-between text-[9px] text-[#666]">
-          <span>LongCat Multi render</span><span id="render-cost">20 GNS/10s</span>
+          <span>LongCat Multi render</span><span id="render-cost">30 GNS</span>
         </div>
         <div class="flex justify-between text-xs text-[#c8ff00] font-bold pt-2 border-t border-[#333]">
-          <span>ESTIMATED TOTAL</span><span id="total-cost">~30 GNS</span>
+          <span>ESTIMATED TOTAL</span><span id="total-cost">~40 GNS</span>
         </div>
       </div>
     </div>
@@ -317,7 +317,7 @@ document.getElementById('generate-btn').addEventListener('click', async function
   if (!s1 || !s2) { addLog('ERROR: BOTH SCRIPTS REQUIRED'); return; }
   if (!imageBase64) { addLog('ERROR: UPLOAD GROUP PHOTO FIRST'); return; }
 
-  var totalCost = 30; // ~10 per voice + 10 render
+  var totalCost = 40; // the render is charged 40 GNS by the server
   if (credits < totalCost) { addLog('ERROR: INSUFFICIENT GNS (need ~'+totalCost+')'); return; }
 
   var btn = document.getElementById('generate-btn');

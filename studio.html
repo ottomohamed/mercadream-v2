@@ -164,7 +164,7 @@ const db = firebase.firestore();
       <div class="mt-auto pt-sm flex justify-between items-center border-t border-outline-variant">
         <div class="flex flex-col">
           <span class="text-[9px] text-on-surface-variant font-label-technical">COST PER SCENE</span>
-          <span class="text-primary-fixed-dim font-headline-sm" id="sync-cost">15 GNS</span>
+          <span class="text-primary-fixed-dim font-headline-sm" id="sync-cost">20 GNS</span>
         </div>
         <a class="bg-surface-variant border border-outline text-on-surface text-[10px] px-sm py-1 font-label-technical hover:border-primary-fixed-dim transition-all flex items-center gap-xs" href="pricing.html">
           <span class="material-symbols-outlined text-[12px] text-primary">bolt</span>RECHARGE
@@ -328,8 +328,9 @@ let generatedScenes = [];
 let activeGenerations = {};
 
 const costTable = {
-  'Drama': 15, 'Action': 25, 'Comedy': 15,
-  'Documentary': 10, 'Ads': 18, 'MusicVideo': 14
+  // shown before production; the server charges by engine: Seedance 20 GNS, Wan 15 GNS per 5 s
+  'Drama': 20, 'Action': 20, 'Comedy': 20,
+  'Documentary': 20, 'Ads': 20, 'MusicVideo': 20
 };
 const directorColors = {
   'Drama': '#c8ff00', 'Action': '#ff3b3b', 'Comedy': '#ffd700',
@@ -351,7 +352,7 @@ function getDirector() {
   return document.querySelector('input[name="director"]:checked')?.value || 'Drama';
 }
 function getSceneCost() {
-  return costTable[getDirector()] || 15;
+  return costTable[getDirector()] || 20;
 }
 
 function updateCreditsUI() {

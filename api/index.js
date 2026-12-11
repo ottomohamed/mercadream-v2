@@ -45,7 +45,7 @@ const COSTS = {
   faceswap: 10, imagefaceswap: 5, videofaceswap: 20,
   imagegen: 6, lipsync: 10,
   tts: 3, voiceclone: 5, elevenlabs: 5,
-  avatar: 20, avatarmulti: 30,
+  avatar: 20, avatarmulti: 40,   // LongCat Multi up to 30 s at 720p costs up to $2.40
   tripo3d: 20,
   motion: 15,
   vtool: 3,       // AI video studio tools, priced by vtoolCost()
@@ -54,6 +54,8 @@ const COSTS = {
 function priceFor(service, body) {
   let cost = COSTS[service];
   if (service === 'wavespeed' || service === 'video') {
+    // Seedance 2.0 Fast (720p, sound) costs about $0.80 per 5 s, so it is 20 GNS per 5 s; Wan 2.1 480p ($0.20) stays 15
+    if (/seedance/.test(String(body.model || ''))) cost = 20;
     cost = cost * Math.max(1, Math.ceil((parseInt(body.duration) || 5) / 5));
   }
   if (service === 'audioforge') {
@@ -81,14 +83,43 @@ function priceFor(service, body) {
     // text or place photo: Wan 2.2 480p ($0.05 per 5 s); person photo: Vidu reference ($0.20-0.40);
     // person into the user's video: Wan 2.2 Animate replace 480p ($0.04 per s, 3 s minimum) -> 1 GNS per s, 5 GNS minimum
     if (body.video) cost = Math.max(5, Math.min(SCENE_MAX_VIDEO_S, Math.ceil(Number(body.seconds) || 0)));
-    else if (body.product && body.place && !body.face) cost = 15;   // product shot: Seedance 2.5 Turbo 1080p, about $0.20/s x 5 s
+    else if (body.product && body.place && !body.face) cost = 25;   // product shot: Seedance 2.5 Turbo 1080p, about $1.00 per 5 s -> 2.50 (60% margin)
     else cost = body.face ? 6 : 2;
   }
   if (service === 'motion') {
-    if (body.engine === 'kling-pro') cost = 40;
-    else if (body.engine === 'kling-std') cost = 25;
+    // Provider: Kling v3 std $0.63 / 5 s, pro $0.84 / 5 s, PixVerse mimic $0.045-0.05 /s (720p more). Max 30 s of driving video.
+    // Length known (video is a URL): per second. Unknown (sent inline): priced for the 30 s maximum.
+    const s = body._seconds ? Math.min(30, Math.max(3, Math.ceil(body._seconds))) : 30;
+    if (body.engine === 'kling-pro') cost = Math.max(13, s * 4);
+    else if (body.engine === 'kling-std') cost = Math.max(10, s * 3);
+    else cost = Math.max(5, s * (body.quality === '720p' ? 2 : 1));
+  }
+  if (service === 'lipsync') {
+    // Provider: Sync lipsync-2-pro $0.08 per second of audio -> 2 GNS per second, 10 GNS minimum
+    cost = Math.max(10, Math.ceil(body._seconds || 0) * 2);
   }
   return cost;
+}
+// Read the real length of a media URL before pricing (inline data cannot be probed)
+async function measureForPrice(service, body) {
+  try {
+    if (service === 'motion' && /^data:video\/(mp4|quicktime|webm);base64,/.test(String(body.video || ''))) {
+      // inline video: put it online first, so its real length can be read (and the engine gets a normal URL)
+      const m = /^data:(video\/(mp4|quicktime|webm));base64,(.+)$/.exec(body.video);
+      const fd = new FormData();
+      fd.append('file', new Blob([Buffer.from(m[3], 'base64')], { type: m[1] }), 'motion.' + (m[2] === 'quicktime' ? 'mov' : m[2]));
+      const r = await fetch('https://api.wavespeed.ai/api/v3/media/upload/binary', { method: 'POST', headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY }, body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (d?.data?.download_url) body.video = d.data.download_url;
+    }
+    if (service === 'motion' && /^https:/.test(String(body.video || ''))) {
+      const s = await probeSeconds(body.video); if (s > 0) body._seconds = s;
+    }
+    if (service === 'lipsync') {
+      const a = body.audioUrl || body.audio_url;
+      if (/^https:/.test(String(a || ''))) { const s = await probeSeconds(a); if (s > 0) body._seconds = s; }
+    }
+  } catch (e) { /* priced without a length */ }
 }
 
 // Free AI endpoints (cost you money, not the user): login + daily cap per user
@@ -159,7 +190,12 @@ function paid(service, handler) {
     if (req.method === 'GET') return handler(req, res); // polling stays free
     const user = await getUser(req);
     if (!user) return res.status(401).json({ error: 'Please log in again.', code: 'AUTH_REQUIRED' });
-    const cost = priceFor(service, req.body || {});
+    req.body = req.body || {};
+    delete req.body._seconds;
+    await measureForPrice(service, req.body);
+    if (service === 'lipsync' && !req.body._seconds) return res.status(400).json({ error: 'We could not read the length of your audio. Use an MP3 or WAV file of 3 minutes or less.' });
+    if ((service === 'motion' && req.body._seconds > 30.5) || (service === 'lipsync' && req.body._seconds > 180.5)) return res.status(400).json({ error: service === 'motion' ? 'Your motion video must be 30 seconds or shorter.' : 'Your audio must be 3 minutes or shorter.' });
+    const cost = priceFor(service, req.body);
     let balance;
     try { balance = await chargeCredits(user.uid, cost, service); }
     catch (e) { return res.status(402).json({ error: e.message, code: 'INSUFFICIENT_CREDITS' }); }
@@ -486,6 +522,37 @@ async function settleFailedJob(taskId) {
   return done ? { refunded: job.cost, balance } : { refunded: 0, already: true };
 }
 
+// -- COST WATCH: record what the provider really charged for a finished job, and flag thin margins --
+// 1 GNS = $0.10. An alert is written to the costAlerts collection when the provider cost passes half of the price.
+const COST_ALERT_SHARE = 0.5;
+async function recordProviderCost(taskId) {
+  const ref = db().collection('jobs').doc(String(taskId));
+  const snap = await ref.get();
+  if (!snap.exists) return;
+  const job = snap.data();
+  if (job.providerCost !== undefined || !(job.cost > 0)) return;
+  const r = await fetch('https://api.wavespeed.ai/api/v3/billings/search', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prediction_uuids: [String(taskId)], page: 1, page_size: 50 })
+  });
+  const d = await r.json().catch(() => null);
+  const items = d && d.data && Array.isArray(d.data.items) ? d.data.items : null;
+  if (!r.ok || !items || !items.length) return;            // billing not ready yet: a later poll tries again
+  let cost = 0;
+  for (const it of items) {
+    const type = String(it.billing_type || '').toLowerCase(), amount = Math.abs(Number(it.price) || 0);
+    if (type === 'deduct') cost += amount; else if (/refund|return|rollback|revert/.test(type)) cost -= amount;
+  }
+  cost = Math.round(cost * 10000) / 10000;
+  const price = job.cost * 0.10, share = price > 0 ? cost / price : 1;
+  await ref.update({ providerCost: cost, costShare: Math.round(share * 1000) / 1000, costCheckedAt: nowIso() });
+  if (share > COST_ALERT_SHARE) {
+    await db().collection('costAlerts').add({ taskId: String(taskId), service: job.service, priceGns: job.cost, priceUsd: price,
+      providerCostUsd: cost, share: Math.round(share * 1000) / 1000, createdAt: nowIso() });
+    console.error('COST ALERT', job.service, taskId, 'provider $' + cost, 'price $' + price.toFixed(2));
+  }
+}
 async function handle_video(req, res) {
   // GET: Poll status
   if (req.method === 'GET') {
@@ -503,6 +570,7 @@ async function handle_video(req, res) {
       const mapped = status === 'completed' ? 'completed' : ['failed','cancelled','timeout','deleted'].includes(status) ? 'failed' : 'generating';
       let settled = null;
       if (mapped === 'failed') { try { settled = await settleFailedJob(taskId); } catch (e) { console.error('settleFailedJob', e.message); } }
+      if (mapped === 'completed') { try { await recordProviderCost(taskId); } catch (e) { console.error('recordProviderCost', e.message); } }
       const extra = settled && settled.refunded ? { refunded: settled.refunded, balance: settled.balance } : {};
       return res.json(Object.assign({
         status: mapped,
@@ -604,9 +672,13 @@ async function handle_animate(req, res) {
 }
 
 async function handle_lipsync(req, res) {
-  const { videoUrl, audioUrl } = req.body||{};
-  if (!videoUrl||!audioUrl) return res.status(400).json({ error: 'videoUrl and audioUrl required.' });
-  const d = await wsPost('wavespeed-ai/lipsync-2-pro', { video_url:videoUrl, audio_url:audioUrl });
+  const b = req.body||{};
+  const videoUrl = b.videoUrl || b.video_url, audioUrl = b.audioUrl || b.audio_url;
+  if (!videoUrl||!audioUrl) return res.status(400).json({ error: 'Add your video and your audio first.' });
+  const r = await fetch('https://api.wavespeed.ai/api/v3/sync/lipsync-2-pro', { method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + WAVESPEED_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ video: videoUrl, audio: audioUrl, sync_mode: 'cut_off' }) });
+  const d = await r.json().catch(() => ({}));
   const taskId = d.data?.id;
   if (!taskId) return res.status(500).json({ error: 'No task ID' });
   return res.json({ taskId });
@@ -1319,6 +1391,7 @@ async function handle_instrumental(req, res) {
     const pickd = list.length > 1 ? list[1] : list[0];               // second file = instrumental
     const url = typeof pickd === 'string' ? pickd : (pickd && pickd.url) || null;
     if (st === 'completed' && url) {
+      try { await recordProviderCost(id); } catch (e) { console.error('recordProviderCost', e.message); }
       let linked = null;
       try { linked = await linkInstrumental(id, url); } catch (e) { console.error('linkInstrumental', e.message); }
       return res.json({ status: 'completed', taskId: id, url, sha256: linked && linked.sha256 || null, certNo: linked && linked.certNo || null });

@@ -400,7 +400,7 @@ footer{border-top:1px solid var(--line);margin-top:64px}
           <input id="f-person" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
           <input id="f-place" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden/>
           <p class="mode" id="mode"></p>
-          <label class="check hidden" id="product-box"><input type="checkbox" id="product"/><span><b>This is a product photo.</b> Make a 1080p ad shot that keeps the product exactly as photographed: shape, colours, label and text. 15 GNS.</span></label>
+          <label class="check hidden" id="product-box"><input type="checkbox" id="product"/><span><b>This is a product photo.</b> Make a 1080p ad shot that keeps the product exactly as photographed: shape, colours, label and text. 25 GNS.</span></label>
           <label class="check hidden" id="consent-box"><input type="checkbox" id="consent"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
         </section>
       </div>
@@ -785,7 +785,7 @@ footer{border-top:1px solid var(--line);margin-top:64px}
      1. CREATE A SHOT (unchanged behaviour: /api/scenewrite, /api/scene)
      ===================================================================== */
   function mode() { return vid ? (person ? 'swap' : 'needperson') : person ? (placeImg ? 'personplace' : 'person') : placeImg ? ($('product').checked ? 'product' : 'place') : 'text'; }
-  function shotCost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : m === 'product' ? 15 : (m === 'person' || m === 'personplace') ? 6 : 2; }
+  function shotCost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : m === 'product' ? 25 : (m === 'person' || m === 'personplace') ? 6 : 2; }
   var MODES = {
     text:        ['A 5-second shot made from your words.', '5-second shot'],
     place:       ['Your photo comes to life as a 5-second shot. It is cropped to the format you chose.', '5-second shot from your photo'],
