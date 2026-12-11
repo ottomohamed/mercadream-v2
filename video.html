@@ -400,6 +400,7 @@ footer{border-top:1px solid var(--line);margin-top:64px}
           <input id="f-person" type="file" accept="image/jpeg,image/png,image/webp" hidden/>
           <input id="f-place" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden/>
           <p class="mode" id="mode"></p>
+          <label class="check hidden" id="product-box"><input type="checkbox" id="product"/><span><b>This is a product photo.</b> Make a 1080p ad shot that keeps the product exactly as photographed: shape, colours, label and text. 15 GNS.</span></label>
           <label class="check hidden" id="consent-box"><input type="checkbox" id="consent"/><span>The person in the photo is me, or they gave me permission. It is not a child or a celebrity.</span></label>
         </section>
       </div>
@@ -692,6 +693,7 @@ footer{border-top:1px solid var(--line);margin-top:64px}
     return c.toDataURL('image/jpeg', 0.86);
   }
   function personData(img) { var s = Math.min(1, 1024 / Math.max(img.width, img.height)); return draw(img, Math.round(img.width * s), Math.round(img.height * s), false); }
+  function productData() { return aspect() === '9:16' ? draw(placeImg, 1080, 1920, true) : draw(placeImg, 1920, 1080, true); }
   function placeData() { return aspect() === '9:16' ? draw(placeImg, 720, 1280, true) : draw(placeImg, 1280, 720, true); }
 
   /* length of a video or audio file (or URL), read in the browser */
@@ -782,11 +784,12 @@ footer{border-top:1px solid var(--line);margin-top:64px}
   /* =====================================================================
      1. CREATE A SHOT (unchanged behaviour: /api/scenewrite, /api/scene)
      ===================================================================== */
-  function mode() { return vid ? (person ? 'swap' : 'needperson') : person ? (placeImg ? 'personplace' : 'person') : placeImg ? 'place' : 'text'; }
-  function shotCost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : (m === 'person' || m === 'personplace') ? 6 : 2; }
+  function mode() { return vid ? (person ? 'swap' : 'needperson') : person ? (placeImg ? 'personplace' : 'person') : placeImg ? ($('product').checked ? 'product' : 'place') : 'text'; }
+  function shotCost() { var m = mode(); return m === 'swap' || m === 'needperson' ? Math.max(5, Math.min(MAXV, Math.ceil(vid.seconds))) : m === 'product' ? 15 : (m === 'person' || m === 'personplace') ? 6 : 2; }
   var MODES = {
     text:        ['A 5-second shot made from your words.', '5-second shot'],
     place:       ['Your photo comes to life as a 5-second shot. It is cropped to the format you chose.', '5-second shot from your photo'],
+    product:     ['Your product photo becomes a 5-second 1080p ad shot. The camera moves; the product stays as photographed. Use a sharp, well-lit photo.', '5-second 1080p product shot'],
     person:      ['A 5-second shot that keeps the face of the person in your photo.', '5-second shot with your person'],
     personplace: ['A 5-second shot of your person in the place from your photo.', '5-second shot, your person in your place'],
     swap:        ['Your person replaces the person in your video. Movement, place and light stay the same. 1 GNS per second.', 'person put into your video'],
@@ -796,9 +799,11 @@ footer{border-top:1px solid var(--line);margin-top:64px}
     state: function () {
       var m = mode(), c = shotCost();
       $('mode').innerHTML = '<b></b> <span></span>';
-      $('mode').querySelector('b').textContent = { text: 'Text to video.', place: 'Photo to video.', person: 'Starring your person.', personplace: 'Your person, your place.', swap: 'Put a person into your video.', needperson: 'One more step.' }[m];
+      $('mode').querySelector('b').textContent = { text: 'Text to video.', place: 'Photo to video.', product: 'Product ad shot.', person: 'Starring your person.', personplace: 'Your person, your place.', swap: 'Put a person into your video.', needperson: 'One more step.' }[m];
       $('mode').querySelector('span').textContent = MODES[m][0];
-      $('consent-box').classList.toggle('hidden', !(person || vid));
+      $('consent-box').classList.toggle('hidden', !(person || vid || m === 'product'));
+      $('consent-box').querySelector('span').textContent = m === 'product' ? 'This is my product photo, or I have permission to use it. It shows no person, celebrity or another brand\'s logo.' : 'The person in the photo is me, or they gave me permission. It is not a child or a celebrity.';
+      $('product-box').classList.toggle('hidden', !(placeImg && !person && !vid));
       $('prompt').placeholder = m === 'swap' || m === 'needperson' ? 'Optional. e.g. Keep the outfit from the photo, natural expression.' : 'e.g. A young woman walks through a white Andalusian alley at sunset, orange light on the walls, slow camera dolly behind her';
       return { cost: c, verb: 'Make this shot', block: m === 'needperson' ? 'Add the person first' : null,
         note: [m === 'swap' || m === 'needperson' ? Math.ceil(vid.seconds) + ' s video, ' + MODES[m][1] : MODES[m][1], 'Not charged if the engine fails'] };
@@ -813,6 +818,7 @@ footer{border-top:1px solid var(--line);margin-top:64px}
         else setMsg($('g-msg'), 'Describe your shot first.', 'err');
         $('prompt').focus(); return;
       }
+      if (m === 'product' && !$('consent').checked) { $('consent-box').classList.remove('hidden'); setMsg($('g-msg'), 'Please confirm you may use this product photo.', 'err'); $('consent').focus(); return; }
       if ((person || vid) && !$('consent').checked) { setMsg($('g-msg'), 'Please tick the box to confirm you may use this photo.', 'err'); $('consent').focus(); return; }
       busy = true; refresh(); setMsg($('g-msg'), '');
       var body = { prompt: prompt, aspect: aspect() };
@@ -821,7 +827,8 @@ footer{border-top:1px solid var(--line);margin-top:64px}
         if (vid) {
           busyGo('Uploading your video');
           body.video = await putVideoOnline(); body.seconds = Math.ceil(vid.seconds); body.consent = true;
-        } else if (placeImg) body.place = placeData();
+        } else if (placeImg && m === 'product') { body.place = productData(); body.product = true; body.consent = true; }
+        else if (placeImg) body.place = placeData();
         busyGo('Sending');
         var d = await api('/api/scene', body);
         var title = $('prompt').dataset.title || (m === 'swap' ? 'Person in my video' : prompt.slice(0, 40));
@@ -838,6 +845,7 @@ footer{border-top:1px solid var(--line);margin-top:64px}
     if (active === 'shot' && !busy) $('gate').classList.toggle('v916', v === '9:16');
     if (placeImg) showPlace();
   }
+  $('product').addEventListener('change', function () { refresh(); });
   $('fmt').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b && !busy) setFmt(b.getAttribute('data-v')); });
 
   /* lines from the last song made in the Song studio */

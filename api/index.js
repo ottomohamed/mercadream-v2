@@ -81,6 +81,7 @@ function priceFor(service, body) {
     // text or place photo: Wan 2.2 480p ($0.05 per 5 s); person photo: Vidu reference ($0.20-0.40);
     // person into the user's video: Wan 2.2 Animate replace 480p ($0.04 per s, 3 s minimum) -> 1 GNS per s, 5 GNS minimum
     if (body.video) cost = Math.max(5, Math.min(SCENE_MAX_VIDEO_S, Math.ceil(Number(body.seconds) || 0)));
+    else if (body.product && body.place && !body.face) cost = 15;   // product shot: Seedance 2.5 Turbo 1080p, about $0.20/s x 5 s
     else cost = body.face ? 6 : 2;
   }
   if (service === 'motion') {
@@ -1658,6 +1659,11 @@ async function handle_scene(req, res) {
         if (b.place) images.push(await wsUploadDataUrl(b.place, 'place'));
         model = 'vidu/reference-to-video-2.0'; engine = 'face';
         payload = { prompt, images, aspect_ratio: aspect, movement_amplitude: 'auto' };
+      } else if (b.place && b.product) {
+        // Product shot: the buyer's real product photo, animated in 1080p, the product must stay exactly as photographed
+        model = 'bytedance/seedance-2.5/image-to-video-turbo'; engine = 'product';
+        const keep = ' The product must stay exactly as in the photo: same shape, size, colours, materials, label and printed text. Do not change, add, remove or redraw any part of the product, and do not add any new text or logo. Smooth, slow, premium camera movement and soft natural light.';
+        payload = { prompt: (prompt + keep).slice(0, 2000), image: await wsUploadDataUrl(b.place, 'product'), duration: 5, resolution: '1080p', generate_audio: false };
       } else if (b.place) {
         // Bring the user's photo of a place to life (it is cropped to the chosen format in the browser)
         model = 'wavespeed-ai/wan-2.2/i2v-480p-ultra-fast'; engine = 'place';
